@@ -1,0 +1,16 @@
+// Medusa configuration for AWS Amplify.
+// Amplify reads this file to know how to build and publish the app.
+{
+  "name": "medusa",
+  "deploy": {
+    "install": "npm ci",
+    // 1) Vite + Nitro compile the app into .output/
+    // 2) The Amplify adapter packages that server into .output/.amplify/
+    "build": "npm run build:amplify",
+    "output_directory": ".output/.amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}

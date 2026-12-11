@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medusa v1 · Recorrido del candidato</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1280px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 2.5rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 1280px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Recorrido del candidato · Medusa v1</p>
+    <h1>De la parálisis a la confianza</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="recorrido-title recorrido-desc">
+        <title id="recorrido-title">Recorrido del candidato en Medusa v1</title>
+        <desc id="recorrido-desc">Mapa de experiencia en cinco etapas, desde empezar sin cuenta hasta guardar o repetir: el ánimo del candidato baja hasta la parálisis durante la entrevista y sube a la confianza mientras ve su informe en español escribirse en vivo.</desc>
+        <defs>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <g>
+          <line x1="152" y1="160" x2="1228" y2="160" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="152" y1="240" x2="1228" y2="240" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="152" y1="320" x2="1228" y2="320" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <path d="M250,240 L470,280" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+          <path d="M470,280 L690,320" fill="none" stroke="#bf4520" stroke-width="1.5"/>
+          <path d="M690,320 L910,200 L1130,160" fill="none" stroke="#4f5d75" stroke-width="1.5"/>
+          <circle cx="250" cy="240" r="5" fill="#4f5d75"/>
+          <circle cx="470" cy="280" r="5" fill="#4f5d75"/>
+          <circle cx="690" cy="320" r="5" fill="#bf4520"/>
+          <circle cx="910" cy="200" r="5" fill="#4f5d75"/>
+          <circle cx="1130" cy="160" r="5" fill="#4f5d75"/>
+          <line x1="40" y1="344" x2="1228" y2="344" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="40" y1="436" x2="1228" y2="436" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="40" y1="484" x2="1228" y2="484" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="40" y1="532" x2="1228" y2="532" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <rect x="646" y="404" width="88" height="16" rx="2" fill="rgba(191,69,32,0.08)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="3,3"/>
+          <line x1="40" y1="600" x2="1240" y2="600" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+          <line x1="160" y1="624" x2="192" y2="624" stroke="#4f5d75" stroke-width="1.5"/>
+          <circle cx="176" cy="624" r="4" fill="#4f5d75"/>
+          <line x1="360" y1="624" x2="392" y2="624" stroke="#bf4520" stroke-width="1.5"/>
+          <circle cx="376" cy="624" r="4" fill="#bf4520"/>
+          <rect x="640" y="617" width="32" height="14" rx="2" fill="rgba(191,69,32,0.08)" stroke="rgba(191,69,32,0.50)" stroke-width="1" stroke-dasharray="3,3"/>
+        </g>
+
+        <g>
+          <text x="140" y="163" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">ALTO</text>
+          <text x="140" y="243" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">NEUTRAL</text>
+          <text x="140" y="323" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">BAJO</text>
+          <text x="690" y="416" fill="#bf4520" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SE CONGELA</text>
+          <text x="250" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ETAPA 1</text>
+          <text x="250" y="128" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Empezar</text>
+          <text x="250" y="372" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sube su CV y la oferta</text>
+          <text x="250" y="392" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">(o usa el ejemplo)</text>
+          <text x="250" y="464" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Inicio, sin cuenta</text>
+          <text x="250" y="512" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">curiosidad</text>
+          <text x="470" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ETAPA 2</text>
+          <text x="470" y="128" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Preparación</text>
+          <text x="470" y="372" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Prueba el micrófono</text>
+          <text x="470" y="392" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">y ve el progreso</text>
+          <text x="470" y="464" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Sala de espera</text>
+          <text x="470" y="512" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">nervios</text>
+          <text x="690" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ETAPA 3</text>
+          <text x="690" y="128" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">La entrevista</text>
+          <text x="690" y="372" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Calienta y responde</text>
+          <text x="690" y="392" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">5 preguntas</text>
+          <text x="690" y="464" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Sala de entrevista</text>
+          <text x="690" y="512" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">parálisis</text>
+          <text x="910" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ETAPA 4</text>
+          <text x="910" y="128" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">El informe</text>
+          <text x="910" y="372" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Lo lee mientras</text>
+          <text x="910" y="392" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">se escribe</text>
+          <text x="910" y="464" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Informe en español</text>
+          <text x="910" y="512" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">confianza</text>
+          <text x="1130" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.18em">ETAPA 5</text>
+          <text x="1130" y="128" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Guardar o repetir</text>
+          <text x="1130" y="372" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Guarda con su email</text>
+          <text x="1130" y="392" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">o practica otra vez</text>
+          <text x="1130" y="464" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Guardar / repetir</text>
+          <text x="1130" y="512" fill="#4f5d75" font-size="12" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">motivación</text>
+          <text x="140" y="372" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">ACCIONES</text>
+          <text x="140" y="464" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">PANTALLA</text>
+          <text x="140" y="512" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" letter-spacing="0.14em">SE SIENTE</text>
+          <text x="40" y="628" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEYENDA</text>
+          <text x="200" y="628" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">Cómo se siente</text>
+          <text x="400" y="628" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">Momento Medusa (punto más bajo)</text>
+          <text x="680" y="628" fill="#4f5d75" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">Fricción</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
