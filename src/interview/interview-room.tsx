@@ -11,9 +11,10 @@ import type { Room } from './use-voice-interview.ts'
 export function InterviewRoom(props: {
   plan: Plan
   whisper: WhisperDownload
+  onRetryDownload: () => void
   onFinish: (result: InterviewResult) => void
 }) {
-  const { plan, whisper, onFinish } = props
+  const { plan, whisper, onRetryDownload, onFinish } = props
   const { room, level, questionCount, start, finishAnswer, repeatQuestion, retry } = useVoiceInterview(plan, onFinish)
   const [showText, setShowText] = useState(false)
 
@@ -34,6 +35,7 @@ export function InterviewRoom(props: {
         <button className="rounded bg-black px-4 py-2 text-white" onClick={start}>
           Empezar entrevista
         </button>
+        {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
       </section>
     )
   }
@@ -45,6 +47,7 @@ export function InterviewRoom(props: {
   return (
     <section className="space-y-4 rounded border p-4">
       <Header room={room} plan={plan} questionCount={questionCount} />
+      {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
 
       {(room.phase === 'speaking' || room.phase === 'listening') && (
         <div>
@@ -129,6 +132,20 @@ function AnswerTimer({ since }: { since?: number }) {
     <span className="text-xs tabular-nums text-gray-500">
       {minutes(Math.max(0, now - since))} / {minutes(MAX_ANSWER_MS)}
     </span>
+  )
+}
+
+// Whisper did not download (a dropped connection, a blocked site): say so and let
+// the candidate try again, instead of failing later at the first answer.
+function DownloadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p className="text-red-700">
+      No pudimos descargar el oído de Medusa. Revisa tu conexión y{' '}
+      <button className="underline" onClick={onRetry}>
+        vuelve a intentarlo
+      </button>
+      .
+    </p>
   )
 }
 
