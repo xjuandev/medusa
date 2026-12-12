@@ -1,5 +1,5 @@
 // Step 3.2: write an interview plan for the sample CV and job offer.
-// Run: node scripts/try-plan.ts
+// Run: npm run try:plan   (needs .env, see .env.example)
 import { streamPlan } from '#/server/interviewer/index.ts'
 import { SAMPLE_CV, SAMPLE_OFFER } from '#/samples/index.ts'
 

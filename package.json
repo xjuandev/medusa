@@ -10,7 +10,8 @@
     "generate-routes": "vite build",
     "build": "vite build",
     "preview": "vite preview",
-    "build:amplify": "vite build && adapter-nodejs build .output --entrypoint server/index.mjs --no-trace"
+    "build:amplify": "vite build && adapter-nodejs build .output --entrypoint server/index.mjs --no-trace",
+    "try:plan": "node --env-file=.env scripts/try-plan.ts"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
