@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { SAMPLE_RATE } from '#/voice/audio.ts'
+import { startRecording } from '#/voice/recorder.ts'
+import type { Recording } from '#/voice/recorder.ts'
 import { createTranscriber, decodeAudio } from '#/voice/transcriber.ts'
 import type { Transcriber } from '#/voice/transcriber.ts'
 
@@ -15,6 +17,9 @@ function VoiceLab() {
   const [log, setLog] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [isolated, setIsolated] = useState<boolean>()
+  const recording = useRef<Recording | null>(null)
+  const [recordingNow, setRecordingNow] = useState(false)
+  const [level, setLevel] = useState(-60)
 
   // Workers and crossOriginIsolated only exist in the browser: read them after the first render.
   useEffect(() => {
@@ -51,15 +56,50 @@ function VoiceLab() {
       write(`Whisper ready in ${seconds(started)} s`)
     })
 
-  const transcribe = (source: () => Promise<Blob>) =>
+  const transcribe = (source: () => Promise<Float32Array>) =>
     run(async () => {
-      const audio = await decodeAudio(await source())
+      const audio = await source()
       write(`audio: ${(audio.length / SAMPLE_RATE).toFixed(1)} s`)
       const started = performance.now()
       const text = await transcriber.current!.transcribe(audio)
       write(`transcribed in ${seconds(started)} s:`)
       write(text)
     })
+
+  // stream: leave it out to use the microphone; pass one to record something else.
+  async function startRec(stream?: MediaStream) {
+    try {
+      recording.current = await startRecording({ onLevel: setLevel, stream })
+      setRecordingNow(true)
+      write(stream ? 'recording the sample…' : 'recording the microphone… speak, then press Stop')
+    } catch (error) {
+      write(`error: ${(error as Error).message}`)
+    }
+  }
+
+  function stopRec() {
+    const current = recording.current
+    recording.current = null
+    setRecordingNow(false)
+    setLevel(-60)
+    if (current) transcribe(() => current.stop())
+  }
+
+  // Plays the sample into a MediaStream, so the recorder can be tested without speaking.
+  async function recordSample() {
+    const context = new AudioContext()
+    const buffer = await context.decodeAudioData(await (await fetch(SAMPLE_URL)).arrayBuffer())
+    const player = context.createBufferSource()
+    player.buffer = buffer
+    const destination = context.createMediaStreamDestination()
+    player.connect(destination)
+    player.onended = () => {
+      stopRec()
+      void context.close()
+    }
+    await startRec(destination.stream)
+    player.start()
+  }
 
   return (
     <main className="mx-auto max-w-3xl p-8 font-mono text-sm">
@@ -72,7 +112,7 @@ function VoiceLab() {
         <button
           className="border px-3 py-1 disabled:opacity-40"
           disabled={busy}
-          onClick={() => transcribe(() => fetch(SAMPLE_URL).then((response) => response.blob()))}
+          onClick={() => transcribe(async () => decodeAudio(await (await fetch(SAMPLE_URL)).blob()))}
         >
           2. Transcribe the sample
         </button>
@@ -84,13 +124,43 @@ function VoiceLab() {
             className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0]
-              if (file) transcribe(async () => file)
+              if (file) transcribe(() => decodeAudio(file))
             }}
           />
         </label>
       </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        {recordingNow ? (
+          <button className="border border-red-500 px-3 py-1 text-red-600" onClick={stopRec}>
+            ■ Stop and transcribe
+          </button>
+        ) : (
+          <>
+            <button className="border px-3 py-1 disabled:opacity-40" disabled={busy} onClick={() => startRec()}>
+              3. ● Record the microphone
+            </button>
+            <button className="border px-3 py-1 disabled:opacity-40" disabled={busy} onClick={recordSample}>
+              …or record the sample playing
+            </button>
+          </>
+        )}
+        <LevelMeter dbfs={level} />
+      </div>
       <pre className="mt-4 whitespace-pre-wrap">{log.join('\n')}</pre>
     </main>
+  )
+}
+
+// −60 dB (silence) fills nothing, 0 dB fills the bar. Speech usually sits between −40 and −15.
+function LevelMeter({ dbfs }: { dbfs: number }) {
+  const percent = ((dbfs + 60) / 60) * 100
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-3 w-48 overflow-hidden border">
+        <div className="h-full bg-green-500" style={{ width: `${percent}%` }} />
+      </div>
+      <span className="w-16 tabular-nums">{dbfs.toFixed(0)} dB</span>
+    </div>
   )
 }
 
