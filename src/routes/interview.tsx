@@ -1,4 +1,4 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import type { Plan } from '#/server/interviewer/index.ts'
 import { InterviewRoom } from '#/interview/interview-room.tsx'
@@ -12,8 +12,8 @@ export const Route = createFileRoute('/interview')({ component: InterviewPage })
 function InterviewPage() {
   // undefined: not read yet (sessionStorage only exists in the browser), null: there is none.
   const [plan, setPlan] = useState<Plan | null>()
-  const [result, setResult] = useState<InterviewResult>()
   const whisper = useWhisperDownload()
+  const navigate = useNavigate()
 
   useEffect(() => {
     setPlan(loadPlan())
@@ -21,9 +21,10 @@ function InterviewPage() {
     whisper.start()
   }, [])
 
-  function finish(finished: InterviewResult) {
-    saveResult(finished)
-    setResult(finished)
+  // The report page picks the result up from sessionStorage.
+  function finish(result: InterviewResult) {
+    saveResult(result)
+    void navigate({ to: '/report' })
   }
 
   return (
@@ -41,38 +42,6 @@ function InterviewPage() {
       )}
 
       {plan && <InterviewRoom plan={plan} whisper={whisper.download} onFinish={finish} />}
-
-      {result && <ResultPreview result={result} />}
     </main>
-  )
-}
-
-// A plain look at what was recorded, until the report arrives in step 6.
-function ResultPreview({ result }: { result: InterviewResult }) {
-  return (
-    <section className="space-y-4">
-      <h2 className="text-xl font-bold">Tus respuestas</h2>
-      <p className="text-sm text-gray-500">Duración: {Math.round(result.durationMs / 60_000)} min</p>
-      {result.questions.map((item, index) => (
-        <article key={index} className="space-y-2 rounded border p-3">
-          <p className="text-sm text-gray-500">
-            {index + 1}. {item.question.topic}
-          </p>
-          {item.exchanges.map((exchange, turn) => (
-            <div key={turn}>
-              <p className="font-medium">{exchange.question}</p>
-              <p className="text-gray-700">{exchange.answer || '(sin respuesta)'}</p>
-            </div>
-          ))}
-          <ul className="text-sm">
-            {item.question.rubric.map((point, rubricIndex) => (
-              <li key={rubricIndex}>
-                {item.covered.includes(rubricIndex) ? '✅' : '⬜'} {point}
-              </li>
-            ))}
-          </ul>
-        </article>
-      ))}
-    </section>
   )
 }
