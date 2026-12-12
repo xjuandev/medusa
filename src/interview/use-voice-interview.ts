@@ -1,145 +1,270 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Plan } from '#/server/interviewer/index.ts'
-import { startRecording } from '#/voice/recorder.ts'
-import type { Recording } from '#/voice/recorder.ts'
+import { judgeAnswer } from '#/server/judge-answer.ts'
+import type { Exchange, Plan } from '#/server/interviewer/index.ts'
+import { startListening } from '#/voice/listener.ts'
+import type { Listening } from '#/voice/listener.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Speech } from '#/voice/speaker.ts'
-import { sharedTranscriber } from '#/voice/transcriber.ts'
+import { AFTER_WARM_UP, CLOSING, FILLERS, INTRO, MAX_ANSWER_MS, allowedActions, decide } from './director.ts'
+import type { Decision, Turn } from './director.ts'
+import type { InterviewResult, QuestionResult } from './session.ts'
 
-// A spoken interview over the plan's questions, one turn at a time:
+// The spoken interview, turn by turn. The director decides; this hook does the
+// talking, the listening and the bookkeeping:
 //
-//   asking ──▶ answering ──▶ transcribing ──▶ answered ──▶ asking (next) … ──▶ finished
-//   Medusa      the mic        Whisper          the text
-//   speaks      records        works            is shown
+//   speaking ──▶ listening ──▶ thinking ──▶ speaking …  ──▶ finished
+//   Medusa        the mic +     "Okay." + the last piece
+//   (Polly)       Whisper on    of the answer + the turn
+//                 each piece    (Bedrock) + the director
 //
-// The screen only calls start(), finishAnswer(), repeatQuestion() and next(),
-// and paints `state`, `turns` and `level`.
+// The screen paints `room` and `level`, and calls start, finishAnswer,
+// repeatQuestion and retry.
 
-export type Turn = { question: string; answer: string }
+export type Phase = 'ready' | 'speaking' | 'listening' | 'thinking' | 'finished' | 'failed'
 
-export type InterviewState =
-  | { status: 'ready' }
-  | { status: 'asking'; index: number }
-  | { status: 'answering'; index: number }
-  | { status: 'transcribing'; index: number }
-  | { status: 'answered'; index: number }
-  | { status: 'finished' }
-  // retry() repeats the step that failed: asking the question again, or transcribing the kept answer.
-  | { status: 'failed'; index: number; message: string }
+export type Room = {
+  phase: Phase
+  questionIndex: number // -1 during the warm-up
+  asked: string // what Medusa asked last: the question, a follow-up or a rephrasing
+  isFollowUp: boolean
+  lastAnswer: string // what Whisper heard last
+  listeningSince?: number // when the current answer started, for the timer
+  error?: string
+}
 
-export function useVoiceInterview(plan: Plan) {
-  const [state, setState] = useState<InterviewState>({ status: 'ready' })
-  const [turns, setTurns] = useState<Turn[]>([])
-  const [level, setLevel] = useState(-60)
-  const recording = useRef<Recording | null>(null)
-  // The last recorded answer, kept until it is transcribed, so a retry does not lose it.
-  const unsaved = useRef<Float32Array | null>(null)
-  const speeches = useRef(new Map<number, Promise<Speech>>())
+export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult) => void) {
   const questions = plan.questions
+  const [room, setRoom] = useState<Room>({ phase: 'ready', questionIndex: -1, asked: INTRO, isFollowUp: false, lastAnswer: '' })
+  const [level, setLevel] = useState(-60)
 
-  // Leaving the page mid-answer turns the microphone off.
-  useEffect(() => () => recording.current?.cancel(), [])
+  // Where the interview is. A ref, not state: the steps below are async and must
+  // always read the latest values.
+  const flow = useRef({
+    questionIndex: -1,
+    asked: INTRO,
+    exchanges: [] as Exchange[], // of the current question, so far
+    followUpUsed: false,
+    repeatUsed: false,
+    warmUp: '',
+    results: [] as QuestionResult[],
+    startedAt: 0,
+    unfinished: null as Listening | null, // recorded, not fully transcribed yet
+    unjudgedAnswer: null as string | null, // transcribed, not judged yet
+    lastAnswer: '',
+  })
+  const listening = useRef<Listening | null>(null)
+  const answerTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const playing = useRef<Speech | null>(null)
+  const filler = useRef<Promise<void> | null>(null)
+  const fillerTurn = useRef(0)
+  const speeches = useRef(new Map<string, Promise<Speech>>())
+  const failedStep = useRef<(() => Promise<void>) | null>(null)
 
-  // Each question's audio is asked for once. A failed request is forgotten, so it can be retried.
-  function speechFor(index: number) {
-    let speech = speeches.current.get(index)
-    if (!speech) {
-      speech = prepareSpeech(questions[index].question)
-      speech.catch(() => speeches.current.delete(index))
-      speeches.current.set(index, speech)
+  // Ask Polly early for what Medusa says first, so the interview starts without a wait.
+  useEffect(() => {
+    for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, ...FILLERS]) speech(text).catch(() => {})
+    return () => {
+      // Leaving the page: microphone off, Medusa quiet.
+      clearTimeout(answerTimer.current)
+      listening.current?.cancel()
+      playing.current?.stop()
     }
-    return speech
+  }, [])
+
+  // ── what the screen sees ─────────────────────────────────────────────
+
+  function show(phase: Phase, extra: Partial<Room> = {}) {
+    const f = flow.current
+    setRoom({
+      phase,
+      questionIndex: f.questionIndex,
+      asked: f.asked,
+      isFollowUp: f.exchanges.length > 0,
+      lastAnswer: f.lastAnswer,
+      ...extra,
+    })
   }
 
-  async function ask(index: number) {
+  // Runs one step of the interview. If it fails, it is kept so retry() runs it again.
+  async function run(step: () => Promise<void>) {
     try {
-      setState({ status: 'asking', index })
-      await (await speechFor(index)).play()
-      // While the candidate answers, fetch the next question's audio so it plays without a wait.
-      if (index + 1 < questions.length) speechFor(index + 1).catch(() => {})
-      recording.current = await startRecording({ onLevel: setLevel })
-      setState({ status: 'answering', index })
+      await step()
     } catch (error) {
-      fail(index, error)
+      failedStep.current = step
+      fail(error)
     }
   }
 
+  // ── speaking and listening ───────────────────────────────────────────
+
+  // Each text is turned into audio once. A failed request is forgotten, so it can be retried.
+  function speech(text: string) {
+    let prepared = speeches.current.get(text)
+    if (!prepared) {
+      prepared = prepareSpeech(text)
+      prepared.catch(() => speeches.current.delete(text))
+      speeches.current.set(text, prepared)
+    }
+    return prepared
+  }
+
+  async function say(...texts: string[]) {
+    await filler.current // let the filler finish first
+    filler.current = null
+    show('speaking')
+    for (const text of texts) {
+      playing.current = await speech(text)
+      await playing.current.play()
+    }
+    playing.current = null
+  }
+
+  async function listen() {
+    listening.current = await startListening({ onLevel: setLevel })
+    answerTimer.current = setTimeout(() => void finishAnswer(), MAX_ANSWER_MS)
+    show('listening', { listeningSince: Date.now() })
+    // While the candidate answers, fetch the next question's audio so it plays without a wait.
+    const next = questions[flow.current.questionIndex + 1]
+    if (next) speech(next.question).catch(() => {})
+  }
+
+  const speakThenListen = (...texts: string[]) =>
+    run(async () => {
+      await say(...texts)
+      await listen()
+    })
+
+  // ── the candidate's actions ──────────────────────────────────────────
+
+  function start() {
+    flow.current.startedAt = Date.now()
+    void speakThenListen(INTRO)
+  }
+
+  // Also called by the timer when an answer reaches 2:30.
   async function finishAnswer() {
-    const current = recording.current
-    if (state.status !== 'answering' || !current) return
-    const index = state.index
-    recording.current = null
+    const current = listening.current
+    if (!current) return
+    listening.current = null
+    clearTimeout(answerTimer.current)
     setLevel(-60)
-    setState({ status: 'transcribing', index })
-    try {
-      unsaved.current = await current.stop()
-      await transcribe(index)
-    } catch (error) {
-      fail(index, error)
-    }
+    flow.current.unfinished = current
+    show('thinking')
+    sayFiller()
+    await run(understand)
   }
 
-  async function transcribe(index: number) {
-    const audio = unsaved.current
-    if (!audio) return
-    setState({ status: 'transcribing', index })
-    try {
-      const answer = await sharedTranscriber().transcribe(audio)
-      unsaved.current = null
-      setTurns((previous) => [...previous, { question: questions[index].question, answer }])
-      setState({ status: 'answered', index })
-    } catch (error) {
-      fail(index, error)
-    }
+  // "Okay." right away, while the answer's last piece is transcribed and judged.
+  // It plays on its own: say() waits for it, and if it fails nothing is lost.
+  function sayFiller() {
+    const text = FILLERS[fillerTurn.current++ % FILLERS.length]
+    filler.current = speech(text)
+      .then((prepared) => prepared.play())
+      .catch(() => {})
+  }
+
+  // The candidate did not catch it: replay what Medusa asked last. This does not
+  // count as the model's "repeat", and what was recorded is dropped.
+  function repeatQuestion() {
+    if (!listening.current) return
+    listening.current.cancel()
+    listening.current = null
+    clearTimeout(answerTimer.current)
+    setLevel(-60)
+    void speakThenListen(flow.current.asked)
   }
 
   function retry() {
-    if (state.status !== 'failed') return
-    if (unsaved.current) void transcribe(state.index)
-    else void ask(state.index)
+    const step = failedStep.current
+    failedStep.current = null
+    if (step) void run(step)
   }
 
-  // The candidate did not catch the question: drop what was recorded and ask again.
-  function repeatQuestion() {
-    if (state.status !== 'answering') return
-    recording.current?.cancel()
-    recording.current = null
-    setLevel(-60)
-    void ask(state.index)
+  // ── after each answer ────────────────────────────────────────────────
+
+  // Transcribe the answer, have it judged, and let the director decide what comes next.
+  // Whatever is done is kept in `flow`, so a retry continues from where it failed.
+  async function understand() {
+    const f = flow.current
+    show('thinking')
+    if (f.unfinished) {
+      f.unjudgedAnswer = await f.unfinished.finish()
+      f.unfinished = null
+      f.lastAnswer = f.unjudgedAnswer
+    }
+    const answer = f.unjudgedAnswer ?? ''
+
+    if (f.questionIndex === -1) {
+      f.warmUp = answer
+      f.unjudgedAnswer = null
+      return run(() => moveOn({ next: 'question', index: 0, say: AFTER_WARM_UP }))
+    }
+
+    const question = questions[f.questionIndex]
+    const exchanges = [...f.exchanges, { question: f.asked, answer }]
+    const turn: Turn = {
+      questionIndex: f.questionIndex,
+      questionCount: questions.length,
+      followUpUsed: f.followUpUsed,
+      repeatUsed: f.repeatUsed,
+      isFollowUp: f.exchanges.length > 0,
+      answer,
+      elapsedMs: Date.now() - f.startedAt,
+    }
+    const judgment = await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
+    f.unjudgedAnswer = null
+    const decision = decide(turn, judgment)
+
+    if (decision.next === 'repeat') {
+      // The request to repeat is not an answer, so it is not kept.
+      f.repeatUsed = true
+      f.asked = decision.say
+      return speakThenListen(decision.say)
+    }
+    f.exchanges = exchanges
+    if (decision.next === 'follow_up') {
+      f.followUpUsed = true
+      f.asked = decision.say
+      return speakThenListen(decision.say)
+    }
+    f.results.push({ question, exchanges, covered: judgment.covered, missing: judgment.missing })
+    return run(() => moveOn(decision))
   }
 
-  function next() {
-    if (state.status !== 'answered') return
-    if (state.index + 1 < questions.length) void ask(state.index + 1)
-    else setState({ status: 'finished' })
+  async function moveOn(decision: Extract<Decision, { next: 'question' | 'close' }>) {
+    const f = flow.current
+    f.exchanges = []
+    f.followUpUsed = false
+    f.repeatUsed = false
+    if (decision.next === 'close') {
+      f.asked = CLOSING
+      await say(decision.say, CLOSING)
+      show('finished')
+      onFinish({ plan, warmUp: f.warmUp, questions: f.results, durationMs: Date.now() - f.startedAt })
+      return
+    }
+    f.questionIndex = decision.index
+    f.asked = questions[decision.index].question
+    await say(decision.say, f.asked)
+    await listen()
   }
 
-  function fail(index: number, error: unknown) {
+  function fail(error: unknown) {
     console.error('The voice interview failed', error)
-    recording.current?.cancel()
-    recording.current = null
+    clearTimeout(answerTimer.current)
+    listening.current?.cancel()
+    listening.current = null
     setLevel(-60)
+    const f = flow.current
     const denied = error instanceof DOMException && error.name === 'NotAllowedError'
-    setState({
-      status: 'failed',
-      index,
-      message: denied
+    show('failed', {
+      error: denied
         ? 'Necesitamos el micrófono para escuchar tu respuesta. Permítelo en el navegador y vuelve a intentar.'
-        : unsaved.current
-          ? 'No pudimos pasar tu respuesta a texto. Tu respuesta sigue guardada: revisa tu conexión y vuelve a intentar.'
+        : f.unfinished || f.unjudgedAnswer !== null
+          ? 'No pudimos procesar tu respuesta. Sigue guardada: revisa tu conexión y vuelve a intentar.'
           : 'Algo falló con la voz de Medusa. Revisa tu conexión y vuelve a intentar.',
     })
   }
 
-  return {
-    state,
-    turns,
-    level,
-    questionCount: questions.length,
-    start: () => void ask(0),
-    finishAnswer,
-    repeatQuestion,
-    next,
-    retry,
-  }
+  return { room, level, questionCount: questions.length, start, finishAnswer, repeatQuestion, retry }
 }

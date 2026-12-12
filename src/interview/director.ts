@@ -18,12 +18,19 @@ export const AFTER_WARM_UP = "Thanks for sharing. Let's begin."
 export const CLOSING =
   "That's all the questions I have. Thank you for your time today. Your report will be ready in a moment."
 
+// Said the moment the candidate finishes, while the last piece of the answer is
+// transcribed and judged, so the wait does not feel like silence. Taken in turn.
+export const FILLERS = ['Okay.', 'Alright.', 'I see.', 'Got it.']
+
 // An answer is cut after 2 minutes 30 seconds, and the interview closes after 12 minutes.
 export const MAX_ANSWER_MS = 150_000
 export const MAX_INTERVIEW_MS = 12 * 60_000
 
 // Below this many words, a follow-up rarely helps: the candidate likely does not know.
 const SHORT_ANSWER_WORDS = 10
+// A real request to repeat is short ("Sorry, could you repeat the question?"). The model
+// also chose "repeat" for long off-topic answers, which would ask the same thing twice.
+const REPEAT_REQUEST_MAX_WORDS = 15
 const ENCOURAGE = "No worries, let's keep going."
 const ACKNOWLEDGE = 'Thank you.'
 
@@ -54,12 +61,15 @@ export function allowedActions(turn: Turn) {
 
 export function decide(turn: Turn, judgment: Judgment): Decision {
   const allowed = allowedActions(turn)
-  const short = wordCount(turn.answer) < SHORT_ANSWER_WORDS
+  const words = wordCount(turn.answer)
+  const short = words < SHORT_ANSWER_WORDS
 
-  if (judgment.action === 'repeat' && allowed.repeatAllowed) {
+  if (judgment.action === 'repeat' && allowed.repeatAllowed && words <= REPEAT_REQUEST_MAX_WORDS) {
     return { next: 'repeat', say: judgment.say }
   }
-  if (judgment.action === 'follow_up' && allowed.followUpAllowed && !short) {
+  // A long answer that missed the point: the rephrased question becomes the follow-up.
+  const asksAgain = judgment.action === 'follow_up' || judgment.action === 'repeat'
+  if (asksAgain && allowed.followUpAllowed && !short) {
     return { next: 'follow_up', say: judgment.say }
   }
 

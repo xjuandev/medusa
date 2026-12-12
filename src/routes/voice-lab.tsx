@@ -2,10 +2,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { SAMPLE_RATE } from '#/voice/audio.ts'
 import { LevelMeter } from '#/voice/level-meter.tsx'
-import { startRecording } from '#/voice/recorder.ts'
+import { startListening } from '#/voice/listener.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
-import type { Recording } from '#/voice/recorder.ts'
-import { createTranscriber, decodeAudio } from '#/voice/transcriber.ts'
+import type { Listening } from '#/voice/listener.ts'
+import { decodeAudio, sharedTranscriber } from '#/voice/transcriber.ts'
 import type { Transcriber } from '#/voice/transcriber.ts'
 
 // Spike page for step 4: try the voice modules one by one. Delete before delivery.
@@ -21,14 +21,14 @@ function VoiceLab() {
   const [log, setLog] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [isolated, setIsolated] = useState<boolean>()
-  const recording = useRef<Recording | null>(null)
+  const recording = useRef<Listening | null>(null)
   const [recordingNow, setRecordingNow] = useState(false)
   const [level, setLevel] = useState(-60)
   const [question, setQuestion] = useState(SAMPLE_QUESTION)
 
   // Workers and crossOriginIsolated only exist in the browser: read them after the first render.
   useEffect(() => {
-    transcriber.current = createTranscriber()
+    transcriber.current = sharedTranscriber() // the same Whisper the listener uses
     setIsolated(window.crossOriginIsolated)
   }, [])
 
@@ -84,7 +84,7 @@ function VoiceLab() {
   // stream: leave it out to use the microphone; pass one to record something else.
   async function startRec(stream?: MediaStream) {
     try {
-      recording.current = await startRecording({ onLevel: setLevel, stream })
+      recording.current = await startListening({ onLevel: setLevel, stream })
       setRecordingNow(true)
       write(stream ? 'recording the sample…' : 'recording the microphone… speak, then press Stop')
     } catch (error) {
@@ -97,7 +97,14 @@ function VoiceLab() {
     recording.current = null
     setRecordingNow(false)
     setLevel(-60)
-    if (current) transcribe(() => current.stop())
+    if (!current) return
+    // Whisper has been transcribing while the audio played: this measures only the wait after Stop.
+    run(async () => {
+      const started = performance.now()
+      const text = await current.finish()
+      write(`text ready ${seconds(started)} s after Stop:`)
+      write(text)
+    })
   }
 
   // Plays the sample into a MediaStream, so the recorder can be tested without speaking.

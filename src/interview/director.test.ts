@@ -48,8 +48,19 @@ test('a short request to repeat is still repeated', () => {
   assert.deepEqual(decision, { next: 'repeat', say: 'Simpler question?' })
 })
 
+test('a long off-topic answer is not "repeated": the rephrasing becomes the follow-up', () => {
+  const decision = decide(turn(), judged('repeat', 'Let me rephrase that.'))
+  assert.deepEqual(decision, { next: 'follow_up', say: 'Let me rephrase that.' })
+})
+
+test('a long off-topic answer with the follow-up used up moves on', () => {
+  const decision = decide(turn({ followUpUsed: true }), judged('repeat', 'Let me rephrase that.'))
+  assert.deepEqual(decision, { next: 'question', index: 2, say: 'Thank you.' })
+})
+
 test('at most one repeat per question', () => {
-  assert.equal(decide(turn({ repeatUsed: true }), judged('repeat')).next, 'question')
+  const again = turn({ repeatUsed: true, answer: 'Sorry, can you repeat that again?' })
+  assert.equal(decide(again, judged('repeat')).next, 'question')
 })
 
 test("the model's own acknowledgment is kept when it moves on", () => {
