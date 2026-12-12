@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { AuthPanel } from '#/account/auth-panel.tsx'
 import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { saveMyReport } from '#/server/saved-reports.ts'
+import { Button } from '#/ui/button.tsx'
+import { Notice } from '#/ui/layout.tsx'
 import type { Report } from './report-state.ts'
 
 // "Guardar en mi cuenta": the account is asked for only here, at the end, and
@@ -19,7 +21,9 @@ export function SaveToAccount(props: { result: InterviewResult; report: Report }
   async function save() {
     setStatus('saving')
     try {
-      const answer = await saveMyReport({ data: { result: props.result, report: toSaveable(props.result, props.report) } })
+      const answer = await saveMyReport({
+        data: { result: props.result, report: toSaveable(props.result, props.report) },
+      })
       setStatus(answer.ok ? 'saved' : 'needs-account')
     } catch (error) {
       console.error('Saving the report failed', error)
@@ -29,12 +33,14 @@ export function SaveToAccount(props: { result: InterviewResult; report: Report }
 
   if (status === 'saved') {
     return (
-      <p className="text-green-700">
-        Guardado en tu cuenta por 30 días.{' '}
-        <Link to="/reports" className="text-blue-700 underline">
-          Ver mis informes
-        </Link>
-      </p>
+      <Notice tone="success">
+        <p>
+          Guardado en tu cuenta por 30 días.{' '}
+          <Link to="/reports" className="font-semibold underline underline-offset-4">
+            Ver mis informes
+          </Link>
+        </p>
+      </Notice>
     )
   }
 
@@ -44,9 +50,9 @@ export function SaveToAccount(props: { result: InterviewResult; report: Report }
 
   return (
     <div className="space-y-1">
-      <button className="rounded border px-4 py-2 disabled:opacity-40" disabled={status === 'saving'} onClick={save}>
+      <Button variant="secondary" disabled={status === 'saving'} onClick={save}>
         {status === 'saving' ? 'Guardando…' : 'Guardar en mi cuenta'}
-      </button>
+      </Button>
       {status === 'failed' && <p className="text-sm text-red-700">No se pudo guardar. Vuelve a intentar.</p>}
     </div>
   )

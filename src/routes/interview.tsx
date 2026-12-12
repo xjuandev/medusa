@@ -5,10 +5,12 @@ import { InterviewRoom } from '#/interview/interview-room.tsx'
 import { loadPlan, saveResult } from '#/interview/session.ts'
 import type { InterviewResult } from '#/interview/session.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
+import { buttonClass } from '#/ui/button.tsx'
+import { Notice, Page } from '#/ui/layout.tsx'
 
 export const Route = createFileRoute('/interview')({ component: InterviewPage })
 
-// The interview room. The plan comes from the home page through sessionStorage.
+// The interview room. The plan comes from /prepare through sessionStorage.
 function InterviewPage() {
   // undefined: not read yet (sessionStorage only exists in the browser), null: there is none.
   const [plan, setPlan] = useState<Plan | null>()
@@ -28,22 +30,19 @@ function InterviewPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
-      <h1 className="text-3xl font-bold">Medusa</h1>
-
+    <Page>
       {plan === null && (
-        <p>
-          No hay ninguna entrevista preparada.{' '}
-          <Link to="/" className="text-blue-700 underline">
-            Prepárala aquí
+        <Notice tone="info">
+          <p>No hay ninguna entrevista preparada.</p>
+          <Link to="/prepare" className={buttonClass()}>
+            Preparar una entrevista
           </Link>
-          .
-        </p>
+        </Notice>
       )}
 
       {plan && (
         <InterviewRoom plan={plan} whisper={whisper.download} onRetryDownload={whisper.start} onFinish={finish} />
       )}
-    </main>
+    </Page>
   )
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { confirmUser, resendUserCode, signInUser, signUpUser } from '#/server/account.ts'
 import type { AccountError } from '#/server/accounts/cognito.ts'
+import { Button } from '#/ui/button.tsx'
+import { Notice } from '#/ui/layout.tsx'
 
 // Sign in or create an account, in one small form:
 //
@@ -78,8 +80,10 @@ export function AuthPanel(props: { intro: string; onSignedIn: (email: string) =>
   const codeOk = /^\d{6}$/.test(code.trim())
 
   return (
-    <div className="max-w-sm space-y-3 rounded border p-4">
-      <p>{mode === 'confirm' ? `Te enviamos un código de 6 dígitos a ${email}.` : props.intro}</p>
+    <div className="max-w-sm space-y-4 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-ink/5">
+      <p className="font-medium">
+        {mode === 'confirm' ? `Te enviamos un código de 6 dígitos a ${email}.` : props.intro}
+      </p>
 
       {mode !== 'confirm' && (
         <>
@@ -98,36 +102,36 @@ export function AuthPanel(props: { intro: string; onSignedIn: (email: string) =>
         <Field label="Código" value={code} onChange={setCode} autoComplete="one-time-code" inputMode="numeric" />
       )}
 
-      {message && <p className="text-sm text-red-700">{message}</p>}
+      {message && <Notice tone="error">{message}</Notice>}
 
       {mode === 'sign-in' && (
         <>
-          <button className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-40" disabled={busy || !emailOk || !passwordOk} onClick={() => run(signIn)}>
+          <Button className="w-full" disabled={busy || !emailOk || !passwordOk} onClick={() => run(signIn)}>
             Entrar
-          </button>
+          </Button>
           <SwitchMode text="¿Primera vez?" action="Crea una cuenta" onClick={() => setMode('sign-up')} />
         </>
       )}
       {mode === 'sign-up' && (
         <>
-          <button className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-40" disabled={busy || !emailOk || !passwordOk} onClick={() => run(signUp)}>
+          <Button className="w-full" disabled={busy || !emailOk || !passwordOk} onClick={() => run(signUp)}>
             Crear cuenta
-          </button>
+          </Button>
           <SwitchMode text="¿Ya tienes cuenta?" action="Entra" onClick={() => setMode('sign-in')} />
         </>
       )}
       {mode === 'confirm' && (
         <>
-          <button className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-40" disabled={busy || !codeOk} onClick={() => run(confirm)}>
+          <Button className="w-full" disabled={busy || !codeOk} onClick={() => run(confirm)}>
             Verificar
-          </button>
-          <button
-            className="text-sm text-blue-700 underline disabled:opacity-40"
+          </Button>
+          <Button
+            variant="ghost"
             disabled={busy}
             onClick={() => run(async () => void (await resendUserCode({ data: { email } })))}
           >
             Enviar otro código
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -147,23 +151,27 @@ function Field(props: {
     <label className="flex flex-col gap-1">
       <span className="text-sm font-medium">{props.label}</span>
       <input
-        className="rounded border px-2 py-1"
+        className="rounded-xl bg-canvas px-3 py-2 ring-1 ring-ink/10 outline-none transition focus:bg-surface focus:ring-2 focus:ring-brand-electric"
         type={props.type ?? 'text'}
         value={props.value}
         autoComplete={props.autoComplete}
         inputMode={props.inputMode}
         onChange={(event) => props.onChange(event.target.value)}
       />
-      {props.hint && <span className="text-xs text-gray-500">{props.hint}</span>}
+      {props.hint && <span className="text-xs text-muted">{props.hint}</span>}
     </label>
   )
 }
 
 function SwitchMode(props: { text: string; action: string; onClick: () => void }) {
   return (
-    <p className="text-sm text-gray-600">
+    <p className="text-center text-sm text-muted">
       {props.text}{' '}
-      <button className="text-blue-700 underline" onClick={props.onClick}>
+      <button
+        type="button"
+        className="font-semibold text-brand underline-offset-4 hover:underline"
+        onClick={props.onClick}
+      >
         {props.action}
       </button>
     </p>

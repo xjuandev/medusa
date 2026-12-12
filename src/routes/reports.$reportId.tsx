@@ -5,6 +5,7 @@ import type { SavedReport } from '#/server/reports/index.ts'
 import { getMyReport } from '#/server/saved-reports.ts'
 import { ReportView } from '#/report/report-view.tsx'
 import type { Report } from '#/report/report-state.ts'
+import { Notice, Page } from '#/ui/layout.tsx'
 
 export const Route = createFileRoute('/reports/$reportId')({ component: SavedReportPage })
 
@@ -29,22 +30,25 @@ function SavedReportPage() {
   useEffect(() => void load(), [reportId])
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
+    <Page>
       <p className="print:hidden">
-        <Link to="/reports" className="text-sm text-blue-700 underline">
+        <Link to="/reports" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
           ← Mis informes
         </Link>
       </p>
 
-      {state.status === 'loading' && <p className="text-gray-500">Cargando…</p>}
-      {state.status === 'failed' && <p className="text-red-700">No pudimos abrir el informe. Recarga la página.</p>}
-      {state.status === 'not-found' && <p>Este informe no existe o ya se borró.</p>}
-      {state.status === 'signed-out' && <AuthPanel intro="Entra para ver este informe." onSignedIn={() => void load()} />}
+      {state.status === 'loading' && <p className="animate-pulse text-muted">Cargando…</p>}
+      {state.status === 'failed' && <Notice tone="error">No pudimos abrir el informe. Recarga la página.</Notice>}
+      {state.status === 'not-found' && <Notice tone="info">Este informe no existe o ya se borró.</Notice>}
+      {state.status === 'signed-out' && (
+        <AuthPanel intro="Entra para ver este informe." onSignedIn={() => void load()} />
+      )}
 
       {state.status === 'ready' && (
         <>
-          <p className="text-sm text-gray-500">
-            Guardado el {new Date(state.saved.createdAt).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' })}
+          <p className="text-sm text-muted">
+            Guardado el{' '}
+            {new Date(state.saved.createdAt).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' })}
           </p>
           <ReportView
             result={state.saved.result}
@@ -54,7 +58,7 @@ function SavedReportPage() {
           />
         </>
       )}
-    </main>
+    </Page>
   )
 }
 

@@ -1,156 +1,217 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
-import { loadInputs, saveInputs, savePlan } from '#/interview/session.ts'
-import { usePlan } from '#/interview/use-plan.ts'
-import type { PlanState } from '#/interview/use-plan.ts'
-import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
-import { SAMPLE_CV, SAMPLE_OFFER } from '#/samples/index.ts'
-import { INPUT_LIMITS } from '#/server/generate-plan.ts'
-import { QUESTION_COUNT } from '#/server/interviewer/plan.ts'
-import { missingFeatures } from '#/voice/browser-support.ts'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { TalkingFace } from '#/brand/talking-face.tsx'
+import { HowItWorks } from '#/landing/how-it-works.tsx'
+import { EXAMPLE, Said, TryThis } from '#/landing/panels.tsx'
+import { buttonClass } from '#/ui/button.tsx'
 
-export const Route = createFileRoute('/')({ component: Home })
+export const Route = createFileRoute('/')({ component: Landing })
 
-// CV + job offer in, interview plan streaming in; then off to the interview room.
-function Home() {
-  const [cv, setCv] = useState('')
-  const [offer, setOffer] = useState('')
-  const { state, start } = usePlan()
-  const whisper = useWhisperDownload()
-  const navigate = useNavigate()
-  // Read after the first render: the browser's features don't exist on the server.
-  const [missing, setMissing] = useState<string[]>([])
-  const inputsOk = lengthProblem(cv, INPUT_LIMITS.cv) === null && lengthProblem(offer, INPUT_LIMITS.offer) === null
-
-  // Coming back from a report: the CV and the offer are already filled in.
-  useEffect(() => {
-    setMissing(missingFeatures())
-    const inputs = loadInputs()
-    if (!inputs) return
-    setCv(inputs.cv)
-    setOffer(inputs.offer)
-  }, [])
-
-  function fillWithSample() {
-    setCv(SAMPLE_CV)
-    setOffer(SAMPLE_OFFER)
-  }
-
+// The landing: what Medusa does, how, what to expect and for whom, then into
+// practice (/prepare). Dark, like the interview stage; the app itself is light.
+function Landing() {
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-3xl font-bold">Medusa</h1>
-      <p className="mt-2 text-gray-600">Practica una entrevista en inglés para una oferta real.</p>
+    <main className="-mt-16 bg-ink pt-16 text-white">
+      <Hero />
 
-      {missing.length > 0 && (
-        <p className="mt-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">
-          Este navegador no tiene lo que Medusa necesita para la entrevista ({missing.join(', ')}). Ábrela en Chrome,
-          Edge o Firefox actualizados, en una computadora y con una dirección https.
-        </p>
-      )}
+      <Band id="como-funciona" eyebrow="Cómo funciona" title="Una respuesta, de principio a fin.">
+        <HowItWorks />
+      </Band>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <TextBox
-          label="Tu CV"
-          placeholder="Pega aquí el texto de tu CV."
-          value={cv}
-          onChange={setCv}
-          limits={INPUT_LIMITS.cv}
-        />
-        <TextBox
-          label="La oferta"
-          placeholder="Pega aquí la descripción del puesto."
-          value={offer}
-          onChange={setOffer}
-          limits={INPUT_LIMITS.offer}
-        />
-      </div>
+      <Band eyebrow="Lo que puedes esperar" title="Práctica que se parece a la real." tinted>
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <Expectation title="Preguntas para ese puesto">
+            Salen de tu CV y de la oferta, no de una lista genérica. Incluyen lo que el puesto pide y tu CV no muestra.
+          </Expectation>
+          <Expectation title="Tu voz se queda contigo">
+            La transcripción corre en tu navegador. Al servidor solo llega el texto de tus respuestas, para repreguntar
+            y escribir el informe.
+          </Expectation>
+          <Expectation title="Consejos sin inventos">
+            "Prueba decirlo así" parte de lo que dijiste. Si te faltó una historia, Medusa no la inventa: te marca entre
+            corchetes qué contar.
+          </Expectation>
+          <Expectation title="Sin cuenta para practicar">
+            Practicas sin registrarte. La cuenta solo sirve para guardar informes, y se borran solos a los 30 días.
+          </Expectation>
+        </div>
+      </Band>
 
-      <div className="mt-4 flex gap-3">
-        <button className="rounded border px-4 py-2" onClick={fillWithSample}>
-          Usar el ejemplo
-        </button>
-        <button
-          className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
-          disabled={state.status === 'writing' || !inputsOk}
-          onClick={() => {
-            // Whisper downloads while the plan is written, so it is ready for the first answer.
-            whisper.start()
-            saveInputs({ cv, offer })
-            start(cv, offer)
-          }}
-        >
-          Preparar entrevista
-        </button>
-      </div>
+      <Band id="para-quien" eyebrow="Para quién" title="Lo que sabes, dicho en inglés.">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Audience
+            label="Si te cuesta hablar"
+            title="Sabes la respuesta, pero no te sale en inglés."
+            points={['Repite las mismas preguntas', 'Lee la pregunta si no la entendiste']}
+          >
+            Ensaya en voz alta, con las preguntas de tu puesto y sin nadie mirando. Repite la entrevista hasta que las
+            respuestas te salgan solas.
+          </Audience>
+          <Audience
+            label="Si ya estás entrevistando"
+            title="Descubre dónde se cae tu respuesta."
+            points={['Qué esperaba el entrevistador', 'Qué estudiar después']}
+          >
+            Cada pregunta trae lo que el entrevistador esperaba oír y lo que cubriste. El informe te dice qué reforzar y
+            con qué recursos.
+          </Audience>
+        </div>
+      </Band>
 
-      <PlanProgress state={state} />
-      {state.status === 'ready' && (
-        <button
-          className="mt-6 rounded bg-black px-4 py-2 text-white"
-          onClick={() => {
-            savePlan(state.plan)
-            void navigate({ to: '/interview' })
-          }}
-        >
-          Ir a la entrevista
-        </button>
-      )}
+      <section className="px-6 pb-24">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 rounded-3xl bg-white/5 p-8 ring-1 ring-white/10 sm:p-12 lg:flex-row lg:items-center">
+          <TalkingFace mode="idle" className="w-24 shrink-0" />
+          <div className="flex-1 space-y-3">
+            <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+              Tu próxima entrevista ya tiene preguntas. Ensáyalas hoy.
+            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-white/50">
+              La primera vez, tu navegador descarga el oído de Medusa (unos 250 MB) para transcribir tu voz sin subirla.
+              Solo pasa una vez. Funciona en Chrome, Edge o Firefox, en una computadora.
+            </p>
+          </div>
+          <Link to="/prepare" className={`${buttonClass('primary', 'lg')} shrink-0`}>
+            Practicar ahora →
+          </Link>
+        </div>
+      </section>
+
+      <Footer />
     </main>
   )
 }
 
-function TextBox(props: {
-  label: string
-  placeholder: string
-  value: string
-  onChange: (value: string) => void
-  limits: Limits
-}) {
-  const problem = lengthProblem(props.value, props.limits)
+function Hero() {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="font-medium">{props.label}</span>
-      <textarea
-        className="h-64 rounded border p-2 font-mono text-xs"
-        placeholder={props.placeholder}
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-      {/* Nothing typed yet: the placeholder is enough, no complaint. */}
-      {problem && props.value.trim() !== '' && <span className="text-sm text-red-700">{problem}</span>}
-    </label>
+    <section className="px-6 pt-16 pb-24 sm:pt-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1.1fr_1fr]">
+        <div className="space-y-7">
+          <Eyebrow>Menos nervios. Más práctica.</Eyebrow>
+          <h1 className="text-5xl font-bold tracking-tight text-balance sm:text-6xl">
+            Tu próxima entrevista en inglés, <span className="text-indigo-300">ensayada.</span>
+          </h1>
+          <p className="max-w-xl text-lg leading-relaxed text-pretty text-white/60">
+            Pegas tu CV y la oferta. Medusa te entrevista en voz alta, en inglés, con preguntas para ese puesto. Al
+            final te dice en español qué hiciste bien, qué mejorar y cómo decirlo mejor.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/prepare" className={buttonClass('primary', 'lg')}>
+              Practicar ahora
+            </Link>
+            <a href="#como-funciona" className={buttonClass('outline-inverse', 'lg')}>
+              Ver cómo funciona ↓
+            </a>
+          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/50">
+            <li>✓ Sin cuenta</li>
+            <li>✓ Tu voz no sale de tu equipo</li>
+            <li>✓ Informe en español</li>
+          </ul>
+        </div>
+
+        <HeroCard />
+      </div>
+    </section>
   )
 }
 
-type Limits = { min: number; max: number }
-
-// The same limits the server checks, explained before sending.
-function lengthProblem(text: string, { min, max }: Limits) {
-  const length = text.trim().length
-  const count = (n: number) => n.toLocaleString('es')
-  if (length < min) return `Muy corto: llevas ${count(length)} caracteres y se necesitan al menos ${count(min)}.`
-  if (length > max) return `Muy largo: llevas ${count(length)} caracteres y el máximo es ${count(max)}. Deja solo lo importante.`
-  return null
+// One answer and the tip it gets: the whole product in one card.
+function HeroCard() {
+  return (
+    <div className="space-y-4 rounded-2xl bg-white/5 p-5 shadow-2xl ring-1 ring-white/10">
+      <div className="flex items-center gap-3">
+        <TalkingFace mode="speaking" className="w-12" />
+        <div>
+          <p className="text-sm font-semibold">Medusa</p>
+          <p className="text-xs text-white/50">Pregunta 2 de 5 · {EXAMPLE.topic}</p>
+        </div>
+      </div>
+      <p className="leading-relaxed italic" lang="en">
+        {EXAMPLE.question}
+      </p>
+      <Said who="Tú" text={EXAMPLE.answer} />
+      <p className="text-center text-xs text-white/40">↓ Medusa te escucha y te lo explica en español</p>
+      <TryThis />
+      <p className="text-xs text-white/40">
+        Si no contaste una historia, Medusa no la inventa: marca entre corchetes lo que te toca contar.
+      </p>
+    </div>
+  )
 }
 
-// "1/5 Liderazgo ✓": shows the topic of each question as it arrives, never its text.
-function PlanProgress({ state }: { state: PlanState }) {
-  if (state.status === 'idle') return null
-
+function Band(props: { id?: string; eyebrow: string; title: string; tinted?: boolean; children: ReactNode }) {
   return (
-    <section className="mt-8">
-      <h2 className="font-medium">Preguntas</h2>
-      <ol className="mt-2 space-y-1">
-        {Array.from({ length: QUESTION_COUNT }, (_, index) => (
-          <li key={index} className={state.topics[index] ? '' : 'text-gray-400'}>
-            {index + 1}/{QUESTION_COUNT} {state.topics[index] ? `${state.topics[index]} ✓` : '…'}
-          </li>
-        ))}
-      </ol>
-      {state.status === 'ready' && <p className="mt-3 text-green-700">Listo: tu entrevista está preparada.</p>}
-      {state.status === 'failed' && (
-        <p className="mt-3 text-red-700">No pudimos preparar las preguntas. Intenta de nuevo.</p>
-      )}
+    <section
+      id={props.id}
+      className={`scroll-mt-16 border-t border-white/10 px-6 py-24 ${props.tinted ? 'bg-white/[0.03]' : ''}`}
+    >
+      <div className="mx-auto max-w-6xl space-y-12">
+        <div className="space-y-4">
+          <Eyebrow>{props.eyebrow}</Eyebrow>
+          <h2 className="max-w-2xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">{props.title}</h2>
+        </div>
+        {props.children}
+      </div>
     </section>
+  )
+}
+
+function Eyebrow({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 text-xs font-semibold tracking-widest text-white/50 uppercase">
+      <span className="h-px w-8 bg-white/30" aria-hidden="true" />
+      {children}
+    </p>
+  )
+}
+
+function Expectation({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2 border-t border-white/15 pt-5">
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-sm leading-relaxed text-white/55">{children}</p>
+    </div>
+  )
+}
+
+function Audience(props: { label: string; title: string; points: string[]; children: ReactNode }) {
+  return (
+    <div className="space-y-4 rounded-2xl bg-white/5 p-8 ring-1 ring-white/10">
+      <p className="text-xs font-semibold tracking-widest text-indigo-300 uppercase">{props.label}</p>
+      <h3 className="text-2xl font-bold tracking-tight">{props.title}</h3>
+      <p className="leading-relaxed text-white/60">{props.children}</p>
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-sm text-white/70">
+        {props.points.map((point) => (
+          <li key={point}>✓ {point}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// How it is built: the AWS services behind each part.
+function Footer() {
+  return (
+    <footer className="border-t border-white/10 px-6 py-12 text-sm">
+      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_2fr_auto]">
+        <div className="flex items-center gap-3 self-start">
+          <img src="/brand/mark-on-dark-160.png" alt="" width={32} height={32} />
+          <span className="font-bold">
+            Medusa <span className="font-semibold text-indigo-300">Interviews</span>
+          </span>
+        </div>
+        <div className="space-y-2 text-white/50">
+          <p className="font-semibold text-white/80">Cómo está hecho</p>
+          <p className="leading-relaxed">
+            Amazon Bedrock (Claude Haiku 4.5) escribe las preguntas, decide cuándo repreguntar y redacta el informe.
+            Amazon Polly le da voz a Medusa. Amazon Cognito y Amazon DynamoDB guardan las cuentas y los informes.
+            Whisper transcribe tu voz dentro del navegador.
+          </p>
+        </div>
+        <a href="#" className="self-start text-white/50 hover:text-white">
+          Volver arriba ↑
+        </a>
+      </div>
+    </footer>
   )
 }

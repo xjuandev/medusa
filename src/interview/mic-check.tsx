@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { LevelMeter } from '#/voice/level-meter.tsx'
+import { TalkingFace } from '#/brand/talking-face.tsx'
+import { Button } from '#/ui/button.tsx'
+import { Card, Notice } from '#/ui/layout.tsx'
 import { startListening } from '#/voice/listener.ts'
 import type { Listening } from '#/voice/listener.ts'
 import { judgeLevels } from '#/voice/mic-check.ts'
@@ -84,75 +86,69 @@ export function MicCheck({ whisper }: { whisper: WhisperDownload }) {
   }
 
   return (
-    <div className="space-y-3 rounded border p-4">
-      <h3 className="font-medium">Prueba tu micrófono</h3>
+    <Card className="space-y-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold">Prueba tu micrófono</h2>
+          <p className="text-sm text-muted">
+            Lee esta frase en voz alta y mira qué entiende Medusa. Su boca se mueve con tu voz.
+          </p>
+        </div>
+        <TalkingFace
+          tone="light"
+          mode={check.status === 'recording' ? 'listening' : check.status === 'transcribing' ? 'thinking' : 'idle'}
+          dbfs={level}
+          className="w-20 shrink-0"
+        />
+      </div>
+
+      <blockquote lang="en" className="rounded-xl border-l-4 border-brand bg-brand/5 px-4 py-3 text-lg font-medium">
+        {SENTENCE}
+      </blockquote>
 
       {check.status === 'idle' && (
-        <>
-          <p className="text-sm text-gray-600">
-            Vas a leer en voz alta esta frase en inglés y verás qué entiende Medusa. Así sabes que te escucha bien antes
-            de empezar.
-          </p>
-          <Sentence />
-          <button className="rounded border px-4 py-2" onClick={record}>
-            Probar el micrófono
-          </button>
-        </>
+        <Button variant="secondary" onClick={record}>
+          Probar el micrófono
+        </Button>
       )}
 
       {check.status === 'recording' && (
-        <>
-          <p className="text-sm text-gray-600">Lee en voz alta y pulsa "Listo" al terminar:</p>
-          <Sentence />
-          <LevelMeter dbfs={level} />
-          <button className="rounded bg-black px-4 py-2 text-white" onClick={() => void finish()}>
-            Listo
-          </button>
-        </>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={() => void finish()}>Listo</Button>
+          <span className="text-sm text-muted">Lee la frase y pulsa "Listo" al terminar.</span>
+        </div>
       )}
 
       {check.status === 'transcribing' && (
-        <p className="text-gray-600">
+        <p className="animate-pulse text-sm text-muted">
           Medusa está escuchando lo que dijiste…
-          {whisper.status === 'downloading' && (
-            <span className="text-gray-500">
-              {' '}
-              (primero termina de descargar su oído: {mb(whisper.loadedBytes)} de {mb(whisper.totalBytes)} MB)
-            </span>
-          )}
+          {whisper.status === 'downloading' &&
+            ` Primero termina de descargar su oído: ${mb(whisper.loadedBytes)} de ${mb(whisper.totalBytes)} MB.`}
         </p>
       )}
 
       {check.status === 'done' && (
         <>
           <Verdict verdict={check.verdict} text={check.text} />
-          <button className="rounded border px-4 py-2" onClick={record}>
+          <Button variant="secondary" onClick={record}>
             Probar de nuevo
-          </button>
+          </Button>
         </>
       )}
 
       {check.status === 'failed' && (
         <>
-          <p className="text-red-700">
+          <Notice tone="error">
             {check.denied
               ? 'El navegador no nos dejó usar el micrófono. Permítelo (el ícono junto a la dirección de la página) y prueba de nuevo.'
               : 'No pudimos hacer la prueba. Revisa tu conexión y prueba de nuevo.'}
-          </p>
-          <button className="rounded border px-4 py-2" onClick={record}>
+          </Notice>
+          <Button variant="secondary" onClick={record}>
             Probar de nuevo
-          </button>
+          </Button>
         </>
       )}
-    </div>
-  )
-}
-
-function Sentence() {
-  return (
-    <blockquote lang="en" className="border-l-4 pl-3 text-lg">
-      {SENTENCE}
-    </blockquote>
+    </Card>
   )
 }
 
@@ -160,29 +156,31 @@ function Verdict({ verdict, text }: { verdict: MicVerdict; text: string }) {
   // With no voice, Whisper tends to invent a short phrase ("Thank you."): don't show it.
   if (verdict === 'silent') {
     return (
-      <p className="text-red-700">
-        ❌ No nos llegó tu voz. Revisa que esté elegido el micrófono correcto y que no esté silenciado.
-      </p>
+      <Notice tone="error">
+        No nos llegó tu voz. Revisa que esté elegido el micrófono correcto y que no esté silenciado.
+      </Notice>
     )
   }
   return (
-    <div className="space-y-1">
+    <Notice tone={!text ? 'error' : verdict === 'quiet' ? 'warning' : 'success'}>
       {text ? (
         <p>
-          Medusa escuchó: <span className="italic">"{text}"</span>
+          Medusa escuchó: <span className="font-medium italic">"{text}"</span>
         </p>
       ) : (
-        <p className="text-red-700">No entendimos ninguna palabra. Habla en inglés, cerca del micrófono.</p>
+        <p>No entendimos ninguna palabra. Habla en inglés, cerca del micrófono.</p>
       )}
       {verdict === 'quiet' ? (
-        <p className="text-amber-700">
-          ⚠️ Tu voz llega baja y así Medusa se equivoca más. Acércate al micrófono o sube su volumen en la configuración
+        <p>
+          Tu voz llega baja y así Medusa se equivoca más. Acércate al micrófono o sube su volumen en la configuración
           del sistema.
         </p>
       ) : (
-        text && <p className="text-green-700">✅ Te escuchamos bien. Si el texto se parece a lo que dijiste, estás listo.</p>
+        text && (
+          <p className="font-semibold">Te escuchamos bien. Si el texto se parece a lo que dijiste, estás listo.</p>
+        )
       )}
-    </div>
+    </Notice>
   )
 }
 
