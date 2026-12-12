@@ -14,6 +14,8 @@ import { Route as InterviewRouteImport } from './routes/interview'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as SummaryRouteImport } from './routes/summary'
 import { Route as VoiceLabRouteImport } from './routes/voice-lab'
+import { Route as ReportsIndexRouteImport } from './routes/reports.index'
+import { Route as ReportsReportIdRouteImport } from './routes/reports.$reportId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +42,16 @@ const VoiceLabRoute = VoiceLabRouteImport.update({
   path: '/voice-lab',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsIndexRoute = ReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsReportIdRoute = ReportsReportIdRouteImport.update({
+  id: '/reports/$reportId',
+  path: '/reports/$reportId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +59,8 @@ export interface FileRoutesByFullPath {
   '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
   '/voice-lab': typeof VoiceLabRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/reports/': typeof ReportsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +68,8 @@ export interface FileRoutesByTo {
   '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
   '/voice-lab': typeof VoiceLabRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/reports': typeof ReportsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +78,37 @@ export interface FileRoutesById {
   '/report': typeof ReportRoute
   '/summary': typeof SummaryRoute
   '/voice-lab': typeof VoiceLabRoute
+  '/reports/$reportId': typeof ReportsReportIdRoute
+  '/reports/': typeof ReportsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/interview' | '/report' | '/summary' | '/voice-lab'
+  fullPaths:
+    | '/'
+    | '/interview'
+    | '/report'
+    | '/summary'
+    | '/voice-lab'
+    | '/reports/$reportId'
+    | '/reports/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/interview' | '/report' | '/summary' | '/voice-lab'
-  id: '__root__' | '/' | '/interview' | '/report' | '/summary' | '/voice-lab'
+  to:
+    | '/'
+    | '/interview'
+    | '/report'
+    | '/summary'
+    | '/voice-lab'
+    | '/reports/$reportId'
+    | '/reports'
+  id:
+    | '__root__'
+    | '/'
+    | '/interview'
+    | '/report'
+    | '/summary'
+    | '/voice-lab'
+    | '/reports/$reportId'
+    | '/reports/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +117,8 @@ export interface RootRouteChildren {
   ReportRoute: typeof ReportRoute
   SummaryRoute: typeof SummaryRoute
   VoiceLabRoute: typeof VoiceLabRoute
+  ReportsReportIdRoute: typeof ReportsReportIdRoute
+  ReportsIndexRoute: typeof ReportsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +158,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VoiceLabRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports/': {
+      id: '/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof ReportsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports/$reportId': {
+      id: '/reports/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/reports/$reportId'
+      preLoaderRoute: typeof ReportsReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +181,8 @@ const rootRouteChildren: RootRouteChildren = {
   ReportRoute: ReportRoute,
   SummaryRoute: SummaryRoute,
   VoiceLabRoute: VoiceLabRoute,
+  ReportsReportIdRoute: ReportsReportIdRoute,
+  ReportsIndexRoute: ReportsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

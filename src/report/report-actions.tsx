@@ -1,12 +1,16 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { savePlan } from '#/interview/session.ts'
+import type { Report } from './report-state.ts'
+import { SaveToAccount } from './save-to-account.tsx'
 
 // What to do once the report is written:
 // - the same questions again, to try the "Prueba decirlo así" tips (no Bedrock call for the plan);
 // - another interview, with the CV and the offer already filled in on the home page;
-// - a PDF, through the browser's own "Save as PDF" in the print dialog.
-export function ReportActions({ result }: { result: InterviewResult }) {
+// - a PDF, through the browser's own "Save as PDF" in the print dialog;
+// - saving it in an account, unless it is already a saved report.
+export function ReportActions(props: { result: InterviewResult; report: Report; saved: boolean }) {
+  const { result, report, saved } = props
   const navigate = useNavigate()
 
   function repeatSameQuestions() {
@@ -28,9 +32,14 @@ export function ReportActions({ result }: { result: InterviewResult }) {
           Guardar como PDF
         </button>
       </div>
-      <p className="text-sm text-gray-500">
-        Al repetir se reemplaza este informe. Si quieres conservarlo, guárdalo antes como PDF.
-      </p>
+      {!saved && (
+        <>
+          <SaveToAccount result={result} report={report} />
+          <p className="text-sm text-gray-500">
+            Al repetir se reemplaza este informe. Si quieres conservarlo, guárdalo en tu cuenta o como PDF.
+          </p>
+        </>
+      )}
     </section>
   )
 }

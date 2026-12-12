@@ -5,8 +5,13 @@ import type { ReportState } from './use-report.ts'
 
 // The report on screen. It only paints what it receives: a section that has not
 // arrived yet shows "Medusa está escribiendo…" in its place.
-export function ReportView(props: { result: InterviewResult; state: ReportState; onRetry: () => void }) {
-  const { result, state, onRetry } = props
+export function ReportView(props: {
+  result: InterviewResult
+  state: ReportState
+  onRetry: () => void
+  saved?: boolean // a report opened from "Mis informes": no "Guardar" button
+}) {
+  const { result, state, onRetry, saved = false } = props
   const { report, status } = state
   const writing = status === 'writing'
 
@@ -83,7 +88,7 @@ export function ReportView(props: { result: InterviewResult; state: ReportState;
         </ul>
       </Section>
 
-      {status === 'done' && <ReportActions result={result} />}
+      {status === 'done' && <ReportActions result={result} report={report} saved={saved} />}
     </article>
   )
 }
