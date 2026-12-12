@@ -1,6 +1,7 @@
 import * as BedrockRuntime from '@aws-sdk/client-bedrock-runtime'
 import { BEDROCK_CONVERSE_MODELS, BedrockConverseTextAdapter } from '@tanstack/ai-bedrock'
 import type { BedrockConverseModels } from '@tanstack/ai-bedrock'
+import { requiredEnv } from '../env.ts'
 
 // Which LLM Medusa talks to. Changing the model (or, later, the provider
 // for BYOK) happens here and nowhere else.
@@ -37,12 +38,6 @@ class BundledSdkAdapter<TModel extends BedrockConverseModels> extends BedrockCon
   protected override buildClientConfig(_auth: unknown, region: string) {
     return { region }
   }
-}
-
-function requiredEnv(name: string) {
-  const value = process.env[name]
-  if (!value) throw new Error(`Missing ${name}. On your machine, copy .env.example to .env.`)
-  return value
 }
 
 function isConverseModel(id: string): id is BedrockConverseModels {

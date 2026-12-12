@@ -14,12 +14,16 @@
     "try:plan": "node --env-file=.env scripts/try-plan.ts",
     "try:turn": "node --env-file=.env scripts/try-turn.ts",
     "try:report": "node --env-file=.env scripts/try-report.ts",
+    "try:accounts": "node --env-file=.env scripts/try-accounts.ts",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
     "@aws-sdk/client-polly": "^3.1189.0",
     "@aws-sdk/credential-providers": "^3.1189.0",
+    "@aws-sdk/lib-dynamodb": "^3.1189.0",
     "@huggingface/transformers": "^4.3.2",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/ai": "^1.13.1",
