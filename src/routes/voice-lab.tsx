@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { SAMPLE_RATE } from '#/voice/audio.ts'
 import { startRecording } from '#/voice/recorder.ts'
+import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Recording } from '#/voice/recorder.ts'
 import { createTranscriber, decodeAudio } from '#/voice/transcriber.ts'
 import type { Transcriber } from '#/voice/transcriber.ts'
@@ -11,6 +12,8 @@ import type { Transcriber } from '#/voice/transcriber.ts'
 export const Route = createFileRoute('/voice-lab')({ component: VoiceLab })
 
 const SAMPLE_URL = '/dev-samples/q1.mp3'
+const SAMPLE_QUESTION =
+  'When would you choose DynamoDB over a relational database for a serverless API on AWS Lambda?'
 
 function VoiceLab() {
   const transcriber = useRef<Transcriber | null>(null)
@@ -20,6 +23,7 @@ function VoiceLab() {
   const recording = useRef<Recording | null>(null)
   const [recordingNow, setRecordingNow] = useState(false)
   const [level, setLevel] = useState(-60)
+  const [question, setQuestion] = useState(SAMPLE_QUESTION)
 
   // Workers and crossOriginIsolated only exist in the browser: read them after the first render.
   useEffect(() => {
@@ -64,6 +68,16 @@ function VoiceLab() {
       const text = await transcriber.current!.transcribe(audio)
       write(`transcribed in ${seconds(started)} s:`)
       write(text)
+    })
+
+  const speakQuestion = () =>
+    run(async () => {
+      let started = performance.now()
+      const speech = await prepareSpeech(question)
+      write(`Polly answered in ${seconds(started)} s, playing…`)
+      started = performance.now()
+      await speech.play()
+      write(`Medusa spoke for ${seconds(started)} s`)
     })
 
   // stream: leave it out to use the microphone; pass one to record something else.
@@ -145,6 +159,16 @@ function VoiceLab() {
           </>
         )}
         <LevelMeter dbfs={level} />
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <input
+          className="min-w-0 flex-1 border px-2 py-1"
+          value={question}
+          onChange={(event) => setQuestion(event.target.value)}
+        />
+        <button className="border px-3 py-1 disabled:opacity-40" disabled={busy} onClick={speakQuestion}>
+          4. ▶ Medusa speaks
+        </button>
       </div>
       <pre className="mt-4 whitespace-pre-wrap">{log.join('\n')}</pre>
     </main>

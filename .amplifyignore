@@ -1,0 +1,7 @@
+# Never upload to Amplify, even if .gitignore changes:
+# personal voice recordings used by /voice-lab, and the private logbook.
+public/dev-samples/
+docs/bitacora.md
+.env
+.env.*
+!.env.example

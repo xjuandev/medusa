@@ -36,6 +36,17 @@
         "logs:PutLogEvents"
       ],
       "Resource": "arn:aws:logs:us-east-2:656022989842:log-group:/aws/amplifygen3/medusa/preview/runtime-logs.local:*"
+    },
+    {
+      "Sid": "SpeakWithPolly",
+      "Effect": "Allow",
+      "Action": "polly:SynthesizeSpeech",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-2"
+        }
+      }
     }
   ]
 }
