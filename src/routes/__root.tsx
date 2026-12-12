@@ -15,14 +15,20 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'Medusa · Practica tu entrevista en inglés',
+        title: 'Medusa Interviews · Practica tu entrevista en inglés',
       },
-    ],
-    links: [
       {
-        rel: 'stylesheet',
-        href: appCss,
+        name: 'description',
+        content: 'Practica entrevistas técnicas en inglés, con voz, para una oferta real. El informe llega en español.',
       },
+      { name: 'theme-color', content: '#0F172A' },
+    ],
+    // Brand assets: built by scripts/brand/make-assets.py into public/brand/.
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'icon', href: '/brand/favicon.ico', sizes: '16x16 32x32 48x48' },
+      { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
   }),
   shellComponent: RootDocument,

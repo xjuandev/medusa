@@ -1,0 +1,193 @@
+"""Builds the brand assets in public/brand/ from the original logo.
+
+Run: python3 scripts/brand/make-assets.py   (needs Pillow and numpy)
+
+The original (public/assets/logo.jpeg) is an image: white snakes and indigo
+accents on navy, with a sound-wave emblem in the face. This script:
+
+1. Clears the face: inside the face outline, every bluish pixel becomes navy.
+2. Draws the new face: calm closed eyes and a mouth of voice bars
+   ("her gaze no longer petrifies: she talks and listens").
+3. Unmixes every pixel into navy + white + indigo. The share of white and
+   indigo is the pixel's opacity, so the background becomes transparent with
+   smooth edges and the snakes can be recolored for light or dark backgrounds.
+4. Writes the logos, the favicon, and the app icons for iOS and Android.
+"""
+
+import io
+import struct
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = ROOT / 'public/assets/logo.jpeg'
+OUT = ROOT / 'public/brand'
+
+SLATE_DARK = (15, 23, 42)  # #0F172A
+INDIGO = (79, 70, 229)  # #4F46E5
+INDIGO_ELECTRIC = (99, 102, 241)  # #6366F1
+WHITE = (255, 255, 255)
+
+# Where the face is in the 1024 px original: a point inside it, below the emblem.
+FACE_SEED = (600, 512)  # (y, x)
+
+
+def face_mask(rgb: np.ndarray) -> np.ndarray:
+    """The face's inside: everything reachable from FACE_SEED without crossing white."""
+    white = rgb.min(axis=2) > 170
+    seen = np.zeros(white.shape, bool)
+    queue = deque([FACE_SEED])
+    seen[FACE_SEED] = True
+    while queue:
+        y, x = queue.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if not seen[ny, nx] and not white[ny, nx]:
+                seen[ny, nx] = True
+                queue.append((ny, nx))
+    # Grow it 3 px so the emblem's soft edges are inside too.
+    for _ in range(3):
+        grown = seen.copy()
+        grown[1:] |= seen[:-1]
+        grown[:-1] |= seen[1:]
+        grown[:, 1:] |= seen[:, :-1]
+        grown[:, :-1] |= seen[:, 1:]
+        seen = grown
+    return seen
+
+
+def clear_face(rgb: np.ndarray, navy: np.ndarray) -> np.ndarray:
+    bluish = (rgb[:, :, 2] - rgb[:, :, 0]) > 25  # the white outline and its grey edges stay
+    out = rgb.copy()
+    out[face_mask(rgb) & bluish] = navy
+    return out
+
+
+def draw_face(image: Image.Image, indigo: tuple) -> Image.Image:
+    """Calm closed eyes and a mouth of five voice bars, drawn 4x larger then shrunk for smooth edges."""
+    s = 4
+    layer = Image.new('RGBA', (image.width * s, image.height * s), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for cx in (470, 554):
+        draw.arc([(cx - 20) * s, 492 * s, (cx + 20) * s, 522 * s], start=200, end=340, fill=WHITE, width=7 * s)
+    heights, width, gap, cx, cy = (16, 34, 50, 34, 16), 10, 8, 512, 585
+    x = cx - (len(heights) * width + (len(heights) - 1) * gap) / 2
+    for h in heights:
+        draw.rounded_rectangle(
+            [x * s, (cy - h / 2) * s, (x + width) * s, (cy + h / 2) * s], radius=width / 2 * s, fill=indigo
+        )
+        x += width + gap
+    layer = layer.resize(image.size, Image.LANCZOS)
+    out = image.convert('RGBA')
+    out.alpha_composite(layer)
+    return out.convert('RGB')
+
+
+def unmix(rgb: np.ndarray, navy: np.ndarray, indigo: np.ndarray):
+    """Each pixel = navy + a_white * (white - navy) + a_indigo * (indigo - navy): solve for the two shares."""
+    basis = np.stack([np.array(WHITE, float) - navy, indigo - navy], axis=1)  # 3 x 2
+    solve = np.linalg.pinv(basis)  # 2 x 3, least squares
+    shares = (rgb.reshape(-1, 3) - navy) @ solve.T
+    shares = np.clip(shares, 0, 1)
+    total = shares.sum(axis=1, keepdims=True)
+    shares = np.where(total > 1, shares / np.maximum(total, 1e-6), shares)
+    h, w, _ = rgb.shape
+    return shares[:, 0].reshape(h, w), shares[:, 1].reshape(h, w)
+
+
+def paint(white_share, indigo_share, snakes: tuple, accents: tuple) -> Image.Image:
+    """The mark in the given colors on a transparent background."""
+    alpha = np.clip(white_share + indigo_share, 0, 1)
+    safe = np.maximum(alpha, 1e-6)[..., None]
+    color = (white_share[..., None] * np.array(snakes) + indigo_share[..., None] * np.array(accents)) / safe
+    rgba = np.dstack([np.clip(color, 0, 255), alpha * 255]).astype('uint8')
+    return Image.fromarray(rgba, 'RGBA')
+
+
+def square_crop(mark: Image.Image, padding: float) -> Image.Image:
+    """The mark's own box, made square, with padding around it (a share of its size)."""
+    left, top, right, bottom = mark.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()
+    side = max(right - left, bottom - top)
+    side_padded = round(side * (1 + 2 * padding))
+    canvas = Image.new('RGBA', (side_padded, side_padded), (0, 0, 0, 0))
+    canvas.paste(mark.crop((left, top, right, bottom)), ((side_padded - (right - left)) // 2, (side_padded - (bottom - top)) // 2))
+    return canvas
+
+
+def on_background(mark: Image.Image, size: int, background: tuple, mark_share: float) -> Image.Image:
+    """The mark centered on a solid square, taking mark_share of its width."""
+    canvas = Image.new('RGBA', (size, size), background + (255,))
+    inner = round(size * mark_share)
+    small = mark.resize((inner, inner), Image.LANCZOS)
+    canvas.alpha_composite(small, ((size - inner) // 2, (size - inner) // 2))
+    return canvas.convert('RGB')
+
+
+def zoom_on_face(mark: Image.Image, share: float) -> Image.Image:
+    """The central part of the mark (the face and the first snakes), for sizes where the rest is noise."""
+    side = round(mark.width * share)
+    offset = (mark.width - side) // 2
+    nudge = round(mark.width * 0.03)  # the face sits a little below the center
+    return mark.crop((offset, offset + nudge, offset + side, offset + side + nudge))
+
+
+def write_ico(path: Path, images: list) -> None:
+    """An .ico with one PNG per size (Pillow 9 can only shrink a single image for all of them)."""
+    pngs = []
+    for image in images:
+        buffer = io.BytesIO()
+        image.save(buffer, 'PNG', optimize=True)
+        pngs.append((image.width, buffer.getvalue()))
+    header = struct.pack('<HHH', 0, 1, len(pngs))
+    offset = len(header) + 16 * len(pngs)
+    entries, data = b'', b''
+    for size, png in pngs:
+        entries += struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png), offset + len(data))
+        data += png
+    path.write_bytes(header + entries + data)
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    rgb = np.asarray(Image.open(SOURCE).convert('RGB')).astype(float)
+    navy = np.median(rgb[:40, :40].reshape(-1, 3), axis=0)
+    bluish = rgb[(rgb[:, :, 2] - rgb[:, :, 0] > 120) & (rgb[:, :, 2] > 200)]
+    indigo = np.median(bluish, axis=0)
+
+    cleared = clear_face(rgb, navy)
+    with_face = np.asarray(draw_face(Image.fromarray(cleared.astype('uint8')), tuple(int(v) for v in indigo))).astype(float)
+    white_share, indigo_share = unmix(with_face, navy, indigo)
+
+    # Logos with a transparent background: for light pages and for dark ones.
+    on_light = square_crop(paint(white_share, indigo_share, SLATE_DARK, INDIGO), padding=0.02)
+    on_dark = square_crop(paint(white_share, indigo_share, WHITE, INDIGO_ELECTRIC), padding=0.02)
+    # 512 px for big places (the landing), 160 px for the header (40 px on a 4x screen).
+    # A mark of three colors needs no millions: a 128-color palette keeps the soft edges.
+    for name, mark in (('mark-on-light', on_light), ('mark-on-dark', on_dark)):
+        for size, suffix in ((512, ''), (160, '-160')):
+            small = mark.resize((size, size), Image.LANCZOS)
+            small.quantize(128, method=Image.FASTOCTREE).save(OUT / f'{name}{suffix}.png', optimize=True)
+
+    # Favicon: the mark on the brand's dark square. At 16 px the outer snakes are noise,
+    # so that size zooms in on the face (dark face, indigo mouth, framed by the hair).
+    favicon = on_background(on_dark, 256, SLATE_DARK, 0.96)
+    face_only = on_background(zoom_on_face(on_dark, 0.72), 256, SLATE_DARK, 1.0)
+    sizes = [face_only.resize((16, 16), Image.LANCZOS)] + [favicon.resize((n, n), Image.LANCZOS) for n in (32, 48)]
+    write_ico(OUT / 'favicon.ico', sizes)
+    favicon.resize((32, 32), Image.LANCZOS).save(OUT / 'favicon-32.png', optimize=True)
+
+    # iOS: full square (iOS rounds the corners itself), 15% margin on each side.
+    on_background(on_dark, 180, SLATE_DARK, 0.70).save(OUT / 'apple-touch-icon.png', optimize=True)
+    # Android / PWA: "any" icons, and a maskable one whose mark stays inside the 66% safe circle.
+    on_background(on_dark, 192, SLATE_DARK, 0.80).save(OUT / 'icon-192.png', optimize=True)
+    on_background(on_dark, 512, SLATE_DARK, 0.80).save(OUT / 'icon-512.png', optimize=True)
+    on_background(on_dark, 512, SLATE_DARK, 0.54).save(OUT / 'icon-maskable-512.png', optimize=True)
+
+    for path in sorted(OUT.iterdir()):
+        print(f'{path.name:24} {path.stat().st_size // 1024:>4} KB')
+
+
+if __name__ == '__main__':
+    main()
