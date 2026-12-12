@@ -23,16 +23,29 @@ export function createTranscriber(): Transcriber {
   }
 
   function load(onProgress?: (loadedBytes: number, totalBytes: number) => void) {
-    reportProgress = onProgress
+    if (onProgress) reportProgress = onProgress
     loading ??= new Promise<void>((resolve, reject) => {
-      worker.addEventListener('message', function onLoad(event: MessageEvent<FromWorker>) {
+      function onMessage(event: MessageEvent<FromWorker>) {
         const message = event.data
         if (message.type === 'progress') reportProgress?.(message.loadedBytes, message.totalBytes)
-        if (message.type === 'ready') resolve()
-        if (message.type === 'error' && message.id === undefined) reject(new Error(message.message))
-      })
+        if (message.type === 'ready') finish(resolve)
+        if (message.type === 'error' && message.id === undefined) finish(() => reject(new Error(message.message)))
+      }
+      // The worker's own script failed to load (for example, blocked by COEP).
+      function onError() {
+        finish(() => reject(new Error('The speech-to-text worker could not start.')))
+      }
+      function finish(settle: () => void) {
+        worker.removeEventListener('message', onMessage)
+        worker.removeEventListener('error', onError)
+        settle()
+      }
+      worker.addEventListener('message', onMessage)
+      worker.addEventListener('error', onError)
       send({ type: 'load' })
     })
+    // A failed load is forgotten, so the next call tries again instead of failing forever.
+    loading.catch(() => (loading = undefined))
     return loading
   }
 
@@ -53,6 +66,14 @@ export function createTranscriber(): Transcriber {
   }
 
   return { load, transcribe }
+}
+
+// One Whisper for the whole app: the page that prepares the interview starts the
+// download, and the interview screen uses the same instance once it is ready.
+let shared: Transcriber | undefined
+export function sharedTranscriber(): Transcriber {
+  shared ??= createTranscriber()
+  return shared
 }
 
 // Any recording (webm from the microphone, mp3, wav…) → mono Float32Array at 16 kHz.

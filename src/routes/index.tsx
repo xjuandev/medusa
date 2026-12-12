@@ -1,17 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
+import { InterviewStage } from '#/interview/interview-stage.tsx'
 import { usePlan } from '#/interview/use-plan.ts'
 import type { PlanState } from '#/interview/use-plan.ts'
+import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
 import { SAMPLE_CV, SAMPLE_OFFER } from '#/samples/index.ts'
 import { QUESTION_COUNT } from '#/server/interviewer/plan.ts'
 
 export const Route = createFileRoute('/')({ component: Home })
 
-// Step 3.3: CV + job offer in, interview plan streaming in.
+// CV + job offer in, interview plan streaming in (step 3); then the spoken interview (step 4).
 function Home() {
   const [cv, setCv] = useState('')
   const [offer, setOffer] = useState('')
   const { state, start } = usePlan()
+  const whisper = useWhisperDownload()
 
   function fillWithSample() {
     setCv(SAMPLE_CV)
@@ -35,13 +38,18 @@ function Home() {
         <button
           className="rounded bg-black px-4 py-2 text-white disabled:opacity-40"
           disabled={state.status === 'writing'}
-          onClick={() => start(cv, offer)}
+          onClick={() => {
+            // Whisper downloads while the plan is written, so it is ready for the first answer.
+            whisper.start()
+            start(cv, offer)
+          }}
         >
           Preparar entrevista
         </button>
       </div>
 
       <PlanProgress state={state} />
+      {state.status === 'ready' && <InterviewStage plan={state.plan} whisper={whisper.download} />}
     </main>
   )
 }

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { SAMPLE_RATE } from '#/voice/audio.ts'
+import { LevelMeter } from '#/voice/level-meter.tsx'
 import { startRecording } from '#/voice/recorder.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Recording } from '#/voice/recorder.ts'
@@ -172,19 +173,6 @@ function VoiceLab() {
       </div>
       <pre className="mt-4 whitespace-pre-wrap">{log.join('\n')}</pre>
     </main>
-  )
-}
-
-// −60 dB (silence) fills nothing, 0 dB fills the bar. Speech usually sits between −40 and −15.
-function LevelMeter({ dbfs }: { dbfs: number }) {
-  const percent = ((dbfs + 60) / 60) * 100
-  return (
-    <div className="flex items-center gap-2">
-      <div className="h-3 w-48 overflow-hidden border">
-        <div className="h-full bg-green-500" style={{ width: `${percent}%` }} />
-      </div>
-      <span className="w-16 tabular-nums">{dbfs.toFixed(0)} dB</span>
-    </div>
   )
 }
 

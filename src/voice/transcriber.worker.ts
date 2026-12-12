@@ -1,5 +1,7 @@
-import { pipeline } from '@huggingface/transformers'
+import { env, pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline, ProgressInfo } from '@huggingface/transformers'
+import ortMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
+import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import { normalizeVolume, splitAtSilences } from './audio.ts'
 
 // Speech to text, off the main thread: Whisper small.en (q8) with transformers.js.
@@ -18,6 +20,12 @@ export type FromWorker =
   | { type: 'error'; id?: number; message: string }
 
 const MODEL_ID = 'onnx-community/whisper-small.en'
+
+// The engine that runs the model (onnxruntime, ~27 MB of WASM) comes from our own
+// server, not from transformers.js's default CDN (cdn.jsdelivr.net): a blocker or a
+// flaky network on that CDN left a candidate without Whisper. Vite serves these
+// files in dev and copies them, hashed, into the build.
+env.backends.onnx.wasm!.wasmPaths = { mjs: ortMjsUrl, wasm: ortWasmUrl }
 
 let whisper: Promise<AutomaticSpeechRecognitionPipeline> | undefined
 
@@ -55,6 +63,8 @@ function loadWhisper() {
       post({ type: 'progress', loadedBytes, totalBytes })
     },
   }) as Promise<AutomaticSpeechRecognitionPipeline>
+  // If loading fails (a dropped connection, say), forget it so the next call tries again.
+  whisper.catch(() => (whisper = undefined))
   return whisper
 }
 
