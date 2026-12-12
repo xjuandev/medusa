@@ -3,13 +3,16 @@ import type { ChatStream } from '@tanstack/ai'
 import { textAdapter } from './model.ts'
 import { MatchSchema, PLAN_SYSTEM_PROMPT, PlanSchema, QUESTION_COUNT, QuestionSchema, planUserPrompt } from './plan.ts'
 import type { Plan, Question } from './plan.ts'
+import { REPORT_SYSTEM_PROMPT, ReportLineSchema, reportFilter, reportUserPrompt } from './report.ts'
+import type { InterviewResult, QuestionResult, ReportEvent } from './report.ts'
+import type { Resource } from './resources.ts'
 import { TURN_SYSTEM_PROMPT, TurnReplySchema, turnUserPrompt } from './turn.ts'
 import type { Exchange, TurnInput } from './turn.ts'
 
 // Medusa's interviewer: everything that needs an LLM goes through here.
 // Callers never see prompts, schemas, models or providers.
 
-export type { Exchange, Plan, Question, TurnInput }
+export type { Exchange, InterviewResult, Plan, Question, QuestionResult, ReportEvent, Resource, TurnInput }
 
 // What Medusa does after an answer. Rubric points are indices into question.rubric.
 export type Judgment = {
@@ -33,7 +36,7 @@ export async function* streamPlan(cv: string, offer: string): AsyncGenerator<Pla
     messages: [{ role: 'user', content: planUserPrompt(cv, offer, new Date()) }],
   })
 
-  const lines = jsonLines(stream)
+  const lines = jsonLines(stream, 'Plan')
   const first = await lines.next()
   if (first.done) throw new Error('The plan came back empty.')
   const match = MatchSchema.parse(first.value)
@@ -77,9 +80,39 @@ export async function judgeTurn(input: TurnInput): Promise<Judgment> {
   return { covered: toIndices(reply.covered), missing: toIndices(reply.missing), action: reply.action, say: reply.say }
 }
 
+// Writes the feedback report in Spanish and hands over each piece as soon as its
+// line is complete. The rules of what goes in the report live in reportFilter.
+export async function* streamReport(result: InterviewResult): AsyncGenerator<ReportEvent> {
+  const stream = chat({
+    adapter: textAdapter(),
+    threadId: crypto.randomUUID(),
+    systemPrompts: [REPORT_SYSTEM_PROMPT],
+    messages: [{ role: 'user', content: reportUserPrompt(result) }],
+  })
+
+  const accept = reportFilter(result.questions.length)
+  let shown = 0
+  for await (const object of jsonLines(stream, 'Report')) {
+    const parsed = ReportLineSchema.safeParse(object)
+    if (!parsed.success) {
+      const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')
+      console.warn(`Report: skipped a line that breaks the schema (${problems}):`, JSON.stringify(object).slice(0, 200))
+      continue
+    }
+    const event = accept(parsed.data)
+    if (event) {
+      shown++
+      yield event
+    }
+  }
+
+  if (shown === 0) throw new Error('The report came back empty.')
+  yield { type: 'done' }
+}
+
 // Turns a text stream into the JSON objects it contains, one per line,
 // each one as soon as its line is complete.
-async function* jsonLines(stream: ChatStream): AsyncGenerator<unknown> {
+async function* jsonLines(stream: ChatStream, label: string): AsyncGenerator<unknown> {
   let buffer = ''
   for await (const chunk of stream) {
     if (chunk.type === 'RUN_ERROR') throw new Error(chunk.message)
@@ -88,22 +121,28 @@ async function* jsonLines(stream: ChatStream): AsyncGenerator<unknown> {
     const lines = buffer.split('\n')
     buffer = lines.pop()! // the last piece may still be incomplete
     for (const line of lines) {
-      const object = parseLine(line)
+      const object = parseLine(line, label)
       if (object !== undefined) yield object
     }
   }
-  const last = parseLine(buffer)
+  const last = parseLine(buffer, label)
   if (last !== undefined) yield last
 }
 
 // The JSON object of one line, from its first "{" to its last "}", so a prefix the
 // model sometimes adds ("1. {…}") does not lose a question. Blank lines and code
 // fences are skipped quietly; anything else is logged, to see what the model wrote.
-function parseLine(line: string): unknown {
-  const start = line.indexOf('{')
-  const end = line.lastIndexOf('}')
-  if (start !== -1 && end > start) return JSON.parse(line.slice(start, end + 1))
+function parseLine(line: string, label: string): unknown {
   const text = line.trim()
-  if (text && !text.startsWith('```')) console.warn('Plan: skipped a line that is not JSON:', text.slice(0, 200))
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start !== -1 && end > start) {
+    try {
+      return JSON.parse(text.slice(start, end + 1))
+    } catch {
+      // Broken JSON: skipped like any other line that is not JSON.
+    }
+  }
+  if (text && !text.startsWith('```')) console.warn(`${label}: skipped a line that is not JSON:`, text.slice(0, 200))
   return undefined
 }

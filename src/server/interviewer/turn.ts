@@ -6,7 +6,14 @@ import type { Question } from './plan.ts'
 // so each call stays small, fast and on topic. The interview's rules (at most one
 // follow-up, time limits) are applied by the code, not here.
 
-export type Exchange = { question: string; answer: string }
+// A question Medusa asked and what the candidate answered. The limits keep a guest
+// from spending Bedrock credits on huge inputs.
+export const ExchangeSchema = z.object({
+  question: z.string().max(600),
+  answer: z.string().max(6_000), // ~2:30 of speech is about 400 words
+})
+
+export type Exchange = z.infer<typeof ExchangeSchema>
 
 export type TurnInput = {
   question: Question

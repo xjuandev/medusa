@@ -1,24 +1,13 @@
 import { PlanSchema } from '#/server/interviewer/plan.ts'
-import type { Exchange, Plan, Question } from '#/server/interviewer/index.ts'
+import { InterviewResultSchema } from '#/server/interviewer/report.ts'
+import type { InterviewResult, Plan } from '#/server/interviewer/index.ts'
 
 // Hands the interview from one page to the next, in this browser tab only:
 //   home ──plan──▶ /interview ──result──▶ the report (step 6)
 // sessionStorage survives a reload and disappears when the tab closes,
 // so nothing about the candidate stays behind.
 
-export type QuestionResult = {
-  question: Question
-  exchanges: Exchange[] // the question and its answer, then the follow-up and its answer
-  covered: number[] // indices into question.rubric
-  missing: number[]
-}
-
-export type InterviewResult = {
-  plan: Plan
-  warmUp: string // the answer to "tell me a little about yourself"
-  questions: QuestionResult[]
-  durationMs: number
-}
+export type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
 
 const PLAN_KEY = 'medusa.plan'
 const RESULT_KEY = 'medusa.result'
@@ -38,7 +27,8 @@ export function saveResult(result: InterviewResult) {
 }
 
 export function loadResult(): InterviewResult | null {
-  return (readJson(RESULT_KEY) as InterviewResult | null) ?? null
+  const parsed = InterviewResultSchema.safeParse(readJson(RESULT_KEY))
+  return parsed.success ? parsed.data : null
 }
 
 function readJson(key: string): unknown {

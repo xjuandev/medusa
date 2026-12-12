@@ -2,14 +2,10 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { judgeTurn } from './interviewer/index.ts'
 import { QuestionSchema } from './interviewer/plan.ts'
+import { ExchangeSchema } from './interviewer/turn.ts'
 
 // The browser's door to one interview turn: the current question (from the plan
 // the browser already has), what was said, and what the code allows next.
-// Size limits keep a guest from spending Bedrock credits on huge inputs.
-const ExchangeSchema = z.object({
-  question: z.string().max(600),
-  answer: z.string().max(6_000), // ~2:30 of speech is about 400 words
-})
 
 const TurnInput = z.object({
   question: QuestionSchema,
