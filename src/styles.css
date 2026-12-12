@@ -59,3 +59,10 @@ body {
     animation: none !important;
   }
 }
+
+/* The landing's links to its own sections ("Cómo funciona") glide instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

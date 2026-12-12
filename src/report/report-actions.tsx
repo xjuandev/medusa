@@ -8,7 +8,7 @@ import { SaveToAccount } from './save-to-account.tsx'
 
 // What to do once the report is written:
 // - the same questions again, to try the "Prueba decirlo así" tips (no Bedrock call for the plan);
-// - another interview, with the CV and the offer already filled in on the home page;
+// - another interview, with the CV and the offer already filled in on /prepare;
 // - a PDF, through the browser's own "Save as PDF" in the print dialog;
 // - saving it in an account, unless it is already a saved report.
 export function ReportActions(props: { result: InterviewResult; report: Report; saved: boolean }) {
@@ -25,7 +25,7 @@ export function ReportActions(props: { result: InterviewResult; report: Report; 
       <h2 className="text-xl font-bold">¿Y ahora?</h2>
       <div className="flex flex-wrap gap-3">
         <Button onClick={repeatSameQuestions}>Repetir con las mismas preguntas</Button>
-        <Button variant="secondary" onClick={() => void navigate({ to: '/' })}>
+        <Button variant="secondary" onClick={() => void navigate({ to: '/prepare' })}>
           Preparar otra entrevista
         </Button>
         <Button variant="secondary" onClick={printReport}>

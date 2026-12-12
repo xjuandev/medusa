@@ -23,7 +23,7 @@ function ReportPage() {
       {result === null && (
         <Notice tone="info">
           <p>No hay ninguna entrevista terminada.</p>
-          <Link to="/" className={buttonClass()}>
+          <Link to="/prepare" className={buttonClass()}>
             Preparar una entrevista
           </Link>
         </Notice>

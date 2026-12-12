@@ -65,7 +65,7 @@ function MyReportsPage() {
           {state.reports.length === 0 ? (
             <Card className="space-y-4 text-center">
               <p className="text-muted">Todavía no guardaste informes.</p>
-              <Link to="/" className={buttonClass()}>
+              <Link to="/prepare" className={buttonClass()}>
                 Preparar una entrevista
               </Link>
             </Card>

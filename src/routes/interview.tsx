@@ -10,7 +10,7 @@ import { Notice, Page } from '#/ui/layout.tsx'
 
 export const Route = createFileRoute('/interview')({ component: InterviewPage })
 
-// The interview room. The plan comes from the home page through sessionStorage.
+// The interview room. The plan comes from /prepare through sessionStorage.
 function InterviewPage() {
   // undefined: not read yet (sessionStorage only exists in the browser), null: there is none.
   const [plan, setPlan] = useState<Plan | null>()
@@ -34,7 +34,7 @@ function InterviewPage() {
       {plan === null && (
         <Notice tone="info">
           <p>No hay ninguna entrevista preparada.</p>
-          <Link to="/" className={buttonClass()}>
+          <Link to="/prepare" className={buttonClass()}>
             Preparar una entrevista
           </Link>
         </Notice>

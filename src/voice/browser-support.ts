@@ -1,4 +1,4 @@
-// What the interview needs from the browser, checked on the home page so a candidate
+// What the interview needs from the browser, checked on /prepare so a candidate
 // learns it before preparing an interview, not halfway through the first answer.
 //
 //   microphone     getUserMedia: hear the answers
