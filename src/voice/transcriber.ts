@@ -1,4 +1,3 @@
-import { SAMPLE_RATE } from './audio.ts'
 import type { FromWorker, ToWorker } from './transcriber.worker.ts'
 
 // Speech to text for the rest of the app. Callers see two calls:
@@ -74,17 +73,4 @@ let shared: Transcriber | undefined
 export function sharedTranscriber(): Transcriber {
   shared ??= createTranscriber()
   return shared
-}
-
-// Any recording (webm from the microphone, mp3, wav…) → mono Float32Array at 16 kHz.
-// An AudioContext created at 16 kHz resamples while it decodes.
-export async function decodeAudio(recording: Blob | ArrayBuffer): Promise<Float32Array> {
-  const bytes = recording instanceof Blob ? await recording.arrayBuffer() : recording
-  const context = new AudioContext({ sampleRate: SAMPLE_RATE })
-  try {
-    const decoded = await context.decodeAudioData(bytes)
-    return decoded.getChannelData(0)
-  } finally {
-    await context.close()
-  }
 }

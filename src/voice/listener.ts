@@ -22,8 +22,8 @@ export type Listening = {
 export type ListeningOptions = {
   // Loudness in dBFS, about 12 times per second: 0 is the loudest, −60 is near silence.
   onLevel?: (dbfs: number) => void
-  // Where the sound comes from. Defaults to the microphone; /voice-lab passes a
-  // stream that plays a sample file, to test without speaking.
+  // Where the sound comes from. Defaults to the microphone; a test can pass a
+  // stream that plays a sample file, to try it without speaking.
   stream?: MediaStream
 }
 
