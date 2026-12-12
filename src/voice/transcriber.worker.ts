@@ -1,0 +1,73 @@
+import { pipeline } from '@huggingface/transformers'
+import type { AutomaticSpeechRecognitionPipeline, ProgressInfo } from '@huggingface/transformers'
+import { normalizeVolume, splitAtSilences } from './audio.ts'
+
+// Speech to text, off the main thread: Whisper small.en (q8) with transformers.js.
+// The model won the accent test (23.8% WER, ~250 MB). Running it here keeps the
+// page responsive while it works for several seconds.
+//
+// Under COEP require-corp the browser only starts this worker if its own response
+// carries the isolation headers too (see CROSS_ORIGIN_ISOLATION in vite.config.ts).
+
+export type ToWorker = { type: 'load' } | { type: 'transcribe'; id: number; audio: Float32Array }
+
+export type FromWorker =
+  | { type: 'progress'; loadedBytes: number; totalBytes: number }
+  | { type: 'ready' }
+  | { type: 'result'; id: number; text: string }
+  | { type: 'error'; id?: number; message: string }
+
+const MODEL_ID = 'onnx-community/whisper-small.en'
+
+let whisper: Promise<AutomaticSpeechRecognitionPipeline> | undefined
+
+self.onmessage = async (event: MessageEvent<ToWorker>) => {
+  const message = event.data
+  try {
+    if (message.type === 'load') {
+      await loadWhisper()
+      post({ type: 'ready' })
+    } else {
+      const text = await transcribe(message.audio)
+      post({ type: 'result', id: message.id, text })
+    }
+  } catch (error) {
+    const id = message.type === 'transcribe' ? message.id : undefined
+    post({ type: 'error', id, message: (error as Error).message })
+  }
+}
+
+function loadWhisper() {
+  // The model comes in several files; report the sum of all of them.
+  const files = new Map<string, { loaded: number; total: number }>()
+  whisper ??= pipeline('automatic-speech-recognition', MODEL_ID, {
+    dtype: 'q8',
+    device: 'wasm',
+    progress_callback: (info: ProgressInfo) => {
+      if (info.status !== 'progress') return
+      files.set(info.file, { loaded: info.loaded, total: info.total })
+      let loadedBytes = 0
+      let totalBytes = 0
+      for (const file of files.values()) {
+        loadedBytes += file.loaded
+        totalBytes += file.total
+      }
+      post({ type: 'progress', loadedBytes, totalBytes })
+    },
+  }) as Promise<AutomaticSpeechRecognitionPipeline>
+  return whisper
+}
+
+async function transcribe(audio: Float32Array) {
+  const model = await loadWhisper()
+  const texts: string[] = []
+  for (const piece of splitAtSilences(normalizeVolume(audio))) {
+    const output = await model(piece)
+    texts.push((Array.isArray(output) ? output[0] : output).text.trim())
+  }
+  return texts.join(' ')
+}
+
+function post(message: FromWorker) {
+  self.postMessage(message)
+}

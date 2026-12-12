@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as InterviewRouteImport } from './routes/interview'
 import { Route as SummaryRouteImport } from './routes/summary'
+import { Route as VoiceLabRouteImport } from './routes/voice-lab'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const SummaryRoute = SummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VoiceLabRoute = VoiceLabRouteImport.update({
+  id: '/voice-lab',
+  path: '/voice-lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/summary': typeof SummaryRoute
+  '/voice-lab': typeof VoiceLabRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/summary': typeof SummaryRoute
+  '/voice-lab': typeof VoiceLabRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/summary': typeof SummaryRoute
+  '/voice-lab': typeof VoiceLabRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/interview' | '/summary'
+  fullPaths: '/' | '/interview' | '/summary' | '/voice-lab'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/interview' | '/summary'
-  id: '__root__' | '/' | '/interview' | '/summary'
+  to: '/' | '/interview' | '/summary' | '/voice-lab'
+  id: '__root__' | '/' | '/interview' | '/summary' | '/voice-lab'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   InterviewRoute: typeof InterviewRoute
   SummaryRoute: typeof SummaryRoute
+  VoiceLabRoute: typeof VoiceLabRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/voice-lab': {
+      id: '/voice-lab'
+      path: '/voice-lab'
+      fullPath: '/voice-lab'
+      preLoaderRoute: typeof VoiceLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   InterviewRoute: InterviewRoute,
   SummaryRoute: SummaryRoute,
+  VoiceLabRoute: VoiceLabRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
