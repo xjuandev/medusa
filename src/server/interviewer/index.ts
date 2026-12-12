@@ -3,11 +3,21 @@ import type { ChatStream } from '@tanstack/ai'
 import { textAdapter } from './model.ts'
 import { MatchSchema, PLAN_SYSTEM_PROMPT, PlanSchema, QUESTION_COUNT, QuestionSchema, planUserPrompt } from './plan.ts'
 import type { Plan, Question } from './plan.ts'
+import { TURN_SYSTEM_PROMPT, TurnReplySchema, turnUserPrompt } from './turn.ts'
+import type { Exchange, TurnInput } from './turn.ts'
 
 // Medusa's interviewer: everything that needs an LLM goes through here.
 // Callers never see prompts, schemas, models or providers.
 
-export type { Plan, Question }
+export type { Exchange, Plan, Question, TurnInput }
+
+// What Medusa does after an answer. Rubric points are indices into question.rubric.
+export type Judgment = {
+  covered: number[]
+  missing: number[]
+  action: 'follow_up' | 'next' | 'repeat'
+  say: string
+}
 
 export type PlanEvent =
   | { type: 'question'; index: number; question: Question }
@@ -41,6 +51,30 @@ export async function* streamPlan(cv: string, offer: string): AsyncGenerator<Pla
   }
 
   yield { type: 'done', plan: PlanSchema.parse({ ...match, questions }) }
+}
+
+// Reads one answer against its question's rubric and says what Medusa does next.
+export async function judgeTurn(input: TurnInput): Promise<Judgment> {
+  const stream = chat({
+    adapter: textAdapter(),
+    threadId: crypto.randomUUID(),
+    systemPrompts: [TURN_SYSTEM_PROMPT],
+    messages: [{ role: 'user', content: turnUserPrompt(input) }],
+  })
+  let text = ''
+  for await (const chunk of stream) {
+    if (chunk.type === 'RUN_ERROR') throw new Error(chunk.message)
+    if (chunk.type === 'TEXT_MESSAGE_CONTENT') text += chunk.delta ?? ''
+  }
+  const start = text.indexOf('{')
+  const end = text.lastIndexOf('}')
+  if (start === -1 || end < start) throw new Error(`The turn came back without JSON: ${text.slice(0, 200)}`)
+  const reply = TurnReplySchema.parse(JSON.parse(text.slice(start, end + 1)))
+
+  // The model numbers rubric points from 1; keep only numbers that exist.
+  const points = input.question.rubric.length
+  const toIndices = (numbers: number[]) => [...new Set(numbers)].filter((n) => n <= points).map((n) => n - 1)
+  return { covered: toIndices(reply.covered), missing: toIndices(reply.missing), action: reply.action, say: reply.say }
 }
 
 // Turns a text stream into the JSON objects it contains, one per line,

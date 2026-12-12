@@ -1,6 +1,6 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { InterviewStage } from '#/interview/interview-stage.tsx'
+import { savePlan } from '#/interview/session.ts'
 import { usePlan } from '#/interview/use-plan.ts'
 import type { PlanState } from '#/interview/use-plan.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
@@ -9,12 +9,13 @@ import { QUESTION_COUNT } from '#/server/interviewer/plan.ts'
 
 export const Route = createFileRoute('/')({ component: Home })
 
-// CV + job offer in, interview plan streaming in (step 3); then the spoken interview (step 4).
+// CV + job offer in, interview plan streaming in; then off to the interview room.
 function Home() {
   const [cv, setCv] = useState('')
   const [offer, setOffer] = useState('')
   const { state, start } = usePlan()
   const whisper = useWhisperDownload()
+  const navigate = useNavigate()
 
   function fillWithSample() {
     setCv(SAMPLE_CV)
@@ -49,7 +50,17 @@ function Home() {
       </div>
 
       <PlanProgress state={state} />
-      {state.status === 'ready' && <InterviewStage plan={state.plan} whisper={whisper.download} />}
+      {state.status === 'ready' && (
+        <button
+          className="mt-6 rounded bg-black px-4 py-2 text-white"
+          onClick={() => {
+            savePlan(state.plan)
+            void navigate({ to: '/interview' })
+          }}
+        >
+          Ir a la entrevista
+        </button>
+      )}
     </main>
   )
 }
