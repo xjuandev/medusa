@@ -1,5 +1,6 @@
 import { chat } from '@tanstack/ai'
 import type { ChatStream } from '@tanstack/ai'
+import { createLineReader } from './json-lines.ts'
 import { textAdapter } from './model.ts'
 import { MatchSchema, PLAN_SYSTEM_PROMPT, PlanSchema, QUESTION_COUNT, QuestionSchema, planUserPrompt } from './plan.ts'
 import type { Plan, Question } from './plan.ts'
@@ -110,9 +111,11 @@ export async function* streamReport(result: InterviewResult): AsyncGenerator<Rep
   yield { type: 'done' }
 }
 
-// Turns a text stream into the JSON objects it contains, one per line,
-// each one as soon as its line is complete.
+// Turns a text stream into the JSON objects it contains, one per line, each one
+// as soon as its line is complete (json-lines.ts repairs what it can). Skipped
+// lines are logged, to see what the model wrote.
 async function* jsonLines(stream: ChatStream, label: string): AsyncGenerator<unknown> {
+  const reader = createLineReader((text) => console.warn(`${label}: skipped a line that is not JSON:`, text.slice(0, 200)))
   let buffer = ''
   for await (const chunk of stream) {
     if (chunk.type === 'RUN_ERROR') throw new Error(chunk.message)
@@ -120,29 +123,8 @@ async function* jsonLines(stream: ChatStream, label: string): AsyncGenerator<unk
     buffer += chunk.delta ?? ''
     const lines = buffer.split('\n')
     buffer = lines.pop()! // the last piece may still be incomplete
-    for (const line of lines) {
-      const object = parseLine(line, label)
-      if (object !== undefined) yield object
-    }
+    for (const line of lines) yield* reader.push(line)
   }
-  const last = parseLine(buffer, label)
-  if (last !== undefined) yield last
-}
-
-// The JSON object of one line, from its first "{" to its last "}", so a prefix the
-// model sometimes adds ("1. {…}") does not lose a question. Blank lines and code
-// fences are skipped quietly; anything else is logged, to see what the model wrote.
-function parseLine(line: string, label: string): unknown {
-  const text = line.trim()
-  const start = text.indexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start !== -1 && end > start) {
-    try {
-      return JSON.parse(text.slice(start, end + 1))
-    } catch {
-      // Broken JSON: skipped like any other line that is not JSON.
-    }
-  }
-  if (text && !text.startsWith('```')) console.warn(`${label}: skipped a line that is not JSON:`, text.slice(0, 200))
-  return undefined
+  yield* reader.push(buffer)
+  reader.end()
 }
