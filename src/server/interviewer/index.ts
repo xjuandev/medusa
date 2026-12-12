@@ -36,6 +36,9 @@ export async function* streamPlan(cv: string, offer: string): AsyncGenerator<Pla
     // The code decides when the plan is complete, not the model: extra lines are ignored.
     if (questions.length === QUESTION_COUNT) break
   }
+  if (questions.length < QUESTION_COUNT) {
+    throw new Error(`The model wrote only ${questions.length} of ${QUESTION_COUNT} questions.`)
+  }
 
   yield { type: 'done', plan: PlanSchema.parse({ ...match, questions }) }
 }
@@ -50,12 +53,23 @@ async function* jsonLines(stream: ChatStream): AsyncGenerator<unknown> {
     buffer += chunk.delta ?? ''
     const lines = buffer.split('\n')
     buffer = lines.pop()! // the last piece may still be incomplete
-    yield* lines.filter(isJsonLine).map((line) => JSON.parse(line))
+    for (const line of lines) {
+      const object = parseLine(line)
+      if (object !== undefined) yield object
+    }
   }
-  if (isJsonLine(buffer)) yield JSON.parse(buffer)
+  const last = parseLine(buffer)
+  if (last !== undefined) yield last
 }
 
-// Skips blank lines and the code fences some models add anyway.
-function isJsonLine(line: string) {
-  return line.trim().startsWith('{')
+// The JSON object of one line, from its first "{" to its last "}", so a prefix the
+// model sometimes adds ("1. {…}") does not lose a question. Blank lines and code
+// fences are skipped quietly; anything else is logged, to see what the model wrote.
+function parseLine(line: string): unknown {
+  const start = line.indexOf('{')
+  const end = line.lastIndexOf('}')
+  if (start !== -1 && end > start) return JSON.parse(line.slice(start, end + 1))
+  const text = line.trim()
+  if (text && !text.startsWith('```')) console.warn('Plan: skipped a line that is not JSON:', text.slice(0, 200))
+  return undefined
 }
