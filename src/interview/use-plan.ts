@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { generatePlan } from '#/server/generate-plan.ts'
 import type { Plan } from '#/server/interviewer/index.ts'
+import { withIdleTimeout } from '#/lib/idle-timeout.ts'
 
 // Asks the server for the interview plan and keeps what has arrived so far.
 // The screen only paints `topics`: the question text stays a surprise.
+
+// The model sends a question every second or two: this much silence means the stream broke.
+const STALLED_AFTER_MS = 20_000
 
 export type PlanState =
   | { status: 'idle' }
@@ -18,7 +22,7 @@ export function usePlan() {
     const topics: string[] = []
     setState({ status: 'writing', topics })
     try {
-      for await (const event of await generatePlan({ data: { cv, offer } })) {
+      for await (const event of withIdleTimeout(await generatePlan({ data: { cv, offer } }), STALLED_AFTER_MS)) {
         if (event.type === 'question') {
           topics.push(event.question.topic)
           setState({ status: 'writing', topics: [...topics] })

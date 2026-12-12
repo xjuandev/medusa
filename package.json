@@ -13,6 +13,7 @@
     "build:amplify": "vite build && adapter-nodejs build .output --entrypoint server/index.mjs --no-trace",
     "try:plan": "node --env-file=.env scripts/try-plan.ts",
     "try:turn": "node --env-file=.env scripts/try-turn.ts",
+    "try:report": "node --env-file=.env scripts/try-report.ts",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
