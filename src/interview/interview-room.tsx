@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Plan } from '#/server/interviewer/index.ts'
 import { LevelMeter } from '#/voice/level-meter.tsx'
 import { MAX_ANSWER_MS } from './director.ts'
+import { MicCheck } from './mic-check.tsx'
 import type { InterviewResult } from './session.ts'
 import type { WhisperDownload } from './use-whisper-download.ts'
 import { useVoiceInterview } from './use-voice-interview.ts'
@@ -32,6 +33,7 @@ export function InterviewRoom(props: {
           Cada respuesta puede durar hasta {minutes(MAX_ANSWER_MS)}. Cuando termines de hablar, pulsa "Terminar
           respuesta".
         </p>
+        <MicCheck whisper={whisper} />
         <button className="rounded bg-black px-4 py-2 text-white" onClick={start}>
           Empezar entrevista
         </button>
