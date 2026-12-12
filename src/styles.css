@@ -1,5 +1,20 @@
-
 @import "tailwindcss";
+/* Plus Jakarta Sans, served from our own server (no request to a font CDN). */
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* The Medusa Interviews palette. Each token becomes Tailwind classes:
+   --color-brand → bg-brand, text-brand, border-brand… */
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #0f172a; /* primary text, dark surfaces */
+  --color-brand: #4f46e5; /* Medusa's indigo: main actions, the voice */
+  --color-brand-electric: #6366f1; /* active voice, hover, focus */
+  --color-canvas: #fafaf9; /* page background */
+  --color-surface: #ffffff; /* cards and panels */
+  --color-muted: #78716c; /* secondary text */
+  --color-success: #10b981; /* a finished answer, a covered point */
+}
 
 * {
   box-sizing: border-box;
@@ -13,5 +28,5 @@ body,
 
 body {
   margin: 0;
+  @apply bg-canvas font-sans text-ink antialiased;
 }
-

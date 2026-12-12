@@ -11,7 +11,8 @@ accents on navy, with a sound-wave emblem in the face. This script:
 3. Unmixes every pixel into navy + white + indigo. The share of white and
    indigo is the pixel's opacity, so the background becomes transparent with
    smooth edges and the snakes can be recolored for light or dark backgrounds.
-4. Writes the logos, the favicon, and the app icons for iOS and Android.
+4. Writes the logos, the favicon, the app icons for iOS and Android, and the
+   image shown when the link is shared (with the app's own font, from npm).
 """
 
 import io
@@ -20,11 +21,12 @@ from collections import deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'public/assets/logo.jpeg'
 OUT = ROOT / 'public/brand'
+FONT = ROOT / 'node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2'
 
 SLATE_DARK = (15, 23, 42)  # #0F172A
 INDIGO = (79, 70, 229)  # #4F46E5
@@ -149,6 +151,26 @@ def write_ico(path: Path, images: list) -> None:
     path.write_bytes(header + entries + data)
 
 
+def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
+    """Plus Jakarta Sans at a weight of its variable axis (200 to 800)."""
+    loaded = ImageFont.truetype(str(FONT), size)
+    loaded.set_variation_by_axes([weight])
+    return loaded
+
+
+def share_image(mark: Image.Image) -> Image.Image:
+    """1200 x 630, the size link previews use: the mark, the name and what it does."""
+    image = Image.new('RGBA', (1200, 630), SLATE_DARK + (255,))
+    image.alpha_composite(mark.resize((400, 400), Image.LANCZOS), (90, 115))
+    draw = ImageDraw.Draw(image)
+    draw.text((560, 150), 'Medusa', font=font(96, 800), fill=WHITE)
+    draw.text((560, 255), 'Interviews', font=font(96, 800), fill=INDIGO_ELECTRIC)
+    subtitle = font(32, 500)
+    for i, line in enumerate(('Practica tu entrevista técnica', 'en inglés, con voz, para una', 'oferta real.')):
+        draw.text((564, 390 + i * 44), line, font=subtitle, fill=(203, 213, 225))
+    return image.convert('RGB')
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     rgb = np.asarray(Image.open(SOURCE).convert('RGB')).astype(float)
@@ -184,6 +206,8 @@ def main():
     on_background(on_dark, 192, SLATE_DARK, 0.80).save(OUT / 'icon-192.png', optimize=True)
     on_background(on_dark, 512, SLATE_DARK, 0.80).save(OUT / 'icon-512.png', optimize=True)
     on_background(on_dark, 512, SLATE_DARK, 0.54).save(OUT / 'icon-maskable-512.png', optimize=True)
+
+    share_image(on_dark).save(OUT / 'share.png', optimize=True)
 
     for path in sorted(OUT.iterdir()):
         print(f'{path.name:24} {path.stat().st_size // 1024:>4} KB')

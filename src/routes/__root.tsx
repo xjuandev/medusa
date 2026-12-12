@@ -2,6 +2,7 @@ import { HeadContent, Link, Scripts, createRootRoute } from '@tanstack/react-rou
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { SiteHeader } from '../layout/site-header.tsx'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -22,6 +23,13 @@ export const Route = createRootRoute({
         content: 'Practica entrevistas técnicas en inglés, con voz, para una oferta real. El informe llega en español.',
       },
       { name: 'theme-color', content: '#0F172A' },
+      // The preview when the link is shared (WhatsApp, LinkedIn, Slack…).
+      // TODO(step 10): make og:image absolute once the production domain exists; some sites ignore relative ones.
+      { property: 'og:type', content: 'website' },
+      { property: 'og:title', content: 'Medusa Interviews' },
+      { property: 'og:description', content: 'Practica tu entrevista técnica en inglés, con voz, para una oferta real.' },
+      { property: 'og:image', content: '/brand/share.png' },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     // Brand assets: built by scripts/brand/make-assets.py into public/brand/.
     links: [
@@ -53,6 +61,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <SiteHeader />
         {children}
         {import.meta.env.DEV && (
           <TanStackDevtools
