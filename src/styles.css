@@ -30,3 +30,32 @@ body {
   margin: 0;
   @apply bg-canvas font-sans text-ink antialiased;
 }
+
+/* The talking face's mouth (src/brand/talking-face.tsx). */
+@keyframes speak {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1.45);
+  }
+}
+
+@keyframes think {
+  0%,
+  100% {
+    transform: scaleY(0.6);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-'] {
+    animation: none !important;
+  }
+}

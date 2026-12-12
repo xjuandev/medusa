@@ -4,6 +4,8 @@ import { AuthPanel } from '#/account/auth-panel.tsx'
 import { signOutUser } from '#/server/account.ts'
 import type { SavedReportSummary } from '#/server/reports/index.ts'
 import { deleteMyReport, listMyReports } from '#/server/saved-reports.ts'
+import { Button, buttonClass } from '#/ui/button.tsx'
+import { Card, Notice, Page, PageTitle } from '#/ui/layout.tsx'
 
 export const Route = createFileRoute('/reports/')({ component: MyReportsPage })
 
@@ -40,43 +42,43 @@ function MyReportsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
-      <h1 className="text-3xl font-bold">Mis informes</h1>
+    <Page>
+      <PageTitle title="Mis informes" subtitle="Cada informe se guarda 30 días; después se borra solo." />
 
-      {state.status === 'loading' && <p className="text-gray-500">Cargando…</p>}
-      {state.status === 'failed' && <p className="text-red-700">No pudimos cargar tus informes. Recarga la página.</p>}
+      {state.status === 'loading' && <p className="animate-pulse text-muted">Cargando…</p>}
+      {state.status === 'failed' && <Notice tone="error">No pudimos cargar tus informes. Recarga la página.</Notice>}
       {state.status === 'signed-out' && (
         <AuthPanel intro="Entra para ver los informes que guardaste." onSignedIn={() => void load()} />
       )}
 
       {state.status === 'ready' && (
         <>
-          <p className="text-sm text-gray-600">
-            Entraste como {state.email} ·{' '}
-            <button className="text-blue-700 underline" onClick={signOut}>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+            <span>
+              Entraste como <span className="font-medium text-ink">{state.email}</span>
+            </span>
+            <Button variant="ghost" onClick={signOut}>
               Cerrar sesión
-            </button>
-          </p>
+            </Button>
+          </div>
 
           {state.reports.length === 0 ? (
-            <p>
-              Todavía no guardaste informes.{' '}
-              <Link to="/" className="text-blue-700 underline">
-                Prepara una entrevista
+            <Card className="space-y-4 text-center">
+              <p className="text-muted">Todavía no guardaste informes.</p>
+              <Link to="/" className={buttonClass()}>
+                Preparar una entrevista
               </Link>
-              .
-            </p>
+            </Card>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {state.reports.map((item) => (
                 <ReportRow key={item.reportId} item={item} onDelete={() => remove(item.reportId)} />
               ))}
             </ul>
           )}
-          <p className="text-sm text-gray-500">Cada informe se borra solo a los 30 días de guardarlo.</p>
         </>
       )}
-    </main>
+    </Page>
   )
 }
 
@@ -87,21 +89,31 @@ function ReportRow(props: { item: SavedReportSummary; onDelete: () => Promise<vo
   const [deleting, setDeleting] = useState(false)
 
   return (
-    <li className="space-y-1 rounded border p-3">
-      <p className="text-sm text-gray-500">
+    <li className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-ink/5">
+      <p className="text-sm text-muted">
         {new Date(item.createdAt).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' })}
       </p>
-      <p className="font-medium">{item.topics.join(' · ')}</p>
-      <p className="line-clamp-2 text-gray-700">{item.summary}</p>
-      <div className="flex items-center gap-4 pt-1 text-sm">
-        <Link to="/reports/$reportId" params={{ reportId: item.reportId }} className="text-blue-700 underline">
+      <div className="flex flex-wrap gap-1.5">
+        {item.topics.map((topic) => (
+          <span
+            key={topic}
+            className="rounded-full bg-brand/5 px-2.5 py-0.5 text-xs font-medium text-brand ring-1 ring-brand/15"
+          >
+            {topic}
+          </span>
+        ))}
+      </div>
+      <p className="line-clamp-2 text-sm leading-relaxed text-ink/75">{item.summary}</p>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Link to="/reports/$reportId" params={{ reportId: item.reportId }} className={buttonClass('secondary')}>
           Abrir
         </Link>
         {confirming ? (
-          <span>
-            ¿Eliminarlo para siempre?{' '}
+          <span className="flex flex-wrap items-center gap-2 text-sm">
+            ¿Eliminarlo para siempre?
             <button
-              className="text-red-700 underline disabled:opacity-40"
+              type="button"
+              className="rounded-full bg-red-600 px-4 py-2 font-semibold text-white hover:bg-red-700 disabled:opacity-40"
               disabled={deleting}
               onClick={async () => {
                 setDeleting(true)
@@ -109,15 +121,15 @@ function ReportRow(props: { item: SavedReportSummary; onDelete: () => Promise<vo
               }}
             >
               Sí, eliminar
-            </button>{' '}
-            <button className="underline" onClick={() => setConfirming(false)}>
-              No
             </button>
+            <Button variant="ghost" onClick={() => setConfirming(false)}>
+              No
+            </Button>
           </span>
         ) : (
-          <button className="text-gray-600 underline" onClick={() => setConfirming(true)}>
+          <Button variant="ghost" className="text-muted" onClick={() => setConfirming(true)}>
             Eliminar
-          </button>
+          </Button>
         )}
       </div>
     </li>

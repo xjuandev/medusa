@@ -16,6 +16,7 @@ accents on navy, with a sound-wave emblem in the face. This script:
 """
 
 import io
+import json
 import struct
 from collections import deque
 from pathlib import Path
@@ -35,6 +36,10 @@ WHITE = (255, 255, 255)
 
 # Where the face is in the 1024 px original: a point inside it, below the emblem.
 FACE_SEED = (600, 512)  # (y, x)
+# The mouth: five voice bars, in the original's pixels. The app draws the same bars live
+# on top of the mouthless mark (src/brand/face.json tells it where), so they can move.
+MOUTH = {'heights': (16, 34, 50, 34, 16), 'width': 10, 'gap': 8, 'cx': 512, 'cy': 585}
+FACE_JSON = ROOT / 'src/brand/face.json'
 
 
 def face_mask(rgb: np.ndarray) -> np.ndarray:
@@ -67,20 +72,26 @@ def clear_face(rgb: np.ndarray, navy: np.ndarray) -> np.ndarray:
     return out
 
 
-def draw_face(image: Image.Image, indigo: tuple) -> Image.Image:
-    """Calm closed eyes and a mouth of five voice bars, drawn 4x larger then shrunk for smooth edges."""
+def mouth_bars():
+    """The five bars as (left, top, width, height) in the original's pixels."""
+    heights, width, gap = MOUTH['heights'], MOUTH['width'], MOUTH['gap']
+    x = MOUTH['cx'] - (len(heights) * width + (len(heights) - 1) * gap) / 2
+    bars = []
+    for h in heights:
+        bars.append((x, MOUTH['cy'] - h / 2, width, h))
+        x += width + gap
+    return bars
+
+
+def draw_face(image: Image.Image, indigo: tuple, mouth: bool = True) -> Image.Image:
+    """Calm closed eyes and (optionally) a mouth of five voice bars, drawn 4x larger then shrunk for smooth edges."""
     s = 4
     layer = Image.new('RGBA', (image.width * s, image.height * s), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     for cx in (470, 554):
         draw.arc([(cx - 20) * s, 492 * s, (cx + 20) * s, 522 * s], start=200, end=340, fill=WHITE, width=7 * s)
-    heights, width, gap, cx, cy = (16, 34, 50, 34, 16), 10, 8, 512, 585
-    x = cx - (len(heights) * width + (len(heights) - 1) * gap) / 2
-    for h in heights:
-        draw.rounded_rectangle(
-            [x * s, (cy - h / 2) * s, (x + width) * s, (cy + h / 2) * s], radius=width / 2 * s, fill=indigo
-        )
-        x += width + gap
+    for x, y, w, h in mouth_bars() if mouth else []:
+        draw.rounded_rectangle([x * s, y * s, (x + w) * s, (y + h) * s], radius=w / 2 * s, fill=indigo)
     layer = layer.resize(image.size, Image.LANCZOS)
     out = image.convert('RGBA')
     out.alpha_composite(layer)
@@ -108,14 +119,26 @@ def paint(white_share, indigo_share, snakes: tuple, accents: tuple) -> Image.Ima
     return Image.fromarray(rgba, 'RGBA')
 
 
-def square_crop(mark: Image.Image, padding: float) -> Image.Image:
-    """The mark's own box, made square, with padding around it (a share of its size)."""
-    left, top, right, bottom = mark.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()
-    side = max(right - left, bottom - top)
-    side_padded = round(side * (1 + 2 * padding))
-    canvas = Image.new('RGBA', (side_padded, side_padded), (0, 0, 0, 0))
-    canvas.paste(mark.crop((left, top, right, bottom)), ((side_padded - (right - left)) // 2, (side_padded - (bottom - top)) // 2))
-    return canvas
+class SquareCrop:
+    """The mark's own box, made square, with padding around it (a share of its size).
+    Measured once on the full mark, then applied to every version, so they line up."""
+
+    def __init__(self, mark: Image.Image, padding: float):
+        self.box = mark.getchannel('A').point(lambda a: 255 if a > 12 else 0).getbbox()
+        left, top, right, bottom = self.box
+        self.side = round(max(right - left, bottom - top) * (1 + 2 * padding))
+        self.offset = ((self.side - (right - left)) // 2 - left, (self.side - (bottom - top)) // 2 - top)
+
+    def __call__(self, mark: Image.Image) -> Image.Image:
+        canvas = Image.new('RGBA', (self.side, self.side), (0, 0, 0, 0))
+        left, top, _, _ = self.box
+        canvas.paste(mark.crop(self.box), (left + self.offset[0], top + self.offset[1]))
+        return canvas
+
+    def point(self, x: float, y: float, size: int):
+        """A point of the original, in a square of `size` px made from this crop."""
+        scale = size / self.side
+        return ((x + self.offset[0]) * scale, (y + self.offset[1]) * scale)
 
 
 def on_background(mark: Image.Image, size: int, background: tuple, mark_share: float) -> Image.Image:
@@ -178,19 +201,35 @@ def main():
     bluish = rgb[(rgb[:, :, 2] - rgb[:, :, 0] > 120) & (rgb[:, :, 2] > 200)]
     indigo = np.median(bluish, axis=0)
 
-    cleared = clear_face(rgb, navy)
-    with_face = np.asarray(draw_face(Image.fromarray(cleared.astype('uint8')), tuple(int(v) for v in indigo))).astype(float)
+    cleared = Image.fromarray(clear_face(rgb, navy).astype('uint8'))
+    indigo_rgb = tuple(int(v) for v in indigo)
+    with_face = np.asarray(draw_face(cleared, indigo_rgb)).astype(float)
     white_share, indigo_share = unmix(with_face, navy, indigo)
+    mouthless = np.asarray(draw_face(cleared, indigo_rgb, mouth=False)).astype(float)
+    mouthless_white, mouthless_indigo = unmix(mouthless, navy, indigo)
 
     # Logos with a transparent background: for light pages and for dark ones.
-    on_light = square_crop(paint(white_share, indigo_share, SLATE_DARK, INDIGO), padding=0.02)
-    on_dark = square_crop(paint(white_share, indigo_share, WHITE, INDIGO_ELECTRIC), padding=0.02)
+    crop = SquareCrop(paint(white_share, indigo_share, SLATE_DARK, INDIGO), padding=0.02)
+    on_light = crop(paint(white_share, indigo_share, SLATE_DARK, INDIGO))
+    on_dark = crop(paint(white_share, indigo_share, WHITE, INDIGO_ELECTRIC))
     # 512 px for big places (the landing), 160 px for the header (40 px on a 4x screen).
     # A mark of three colors needs no millions: a 128-color palette keeps the soft edges.
     for name, mark in (('mark-on-light', on_light), ('mark-on-dark', on_dark)):
         for size, suffix in ((512, ''), (160, '-160')):
             small = mark.resize((size, size), Image.LANCZOS)
             small.quantize(128, method=Image.FASTOCTREE).save(OUT / f'{name}{suffix}.png', optimize=True)
+
+    # The talking face: the same marks without the mouth, and where the mouth goes
+    # (in a 512 x 512 square), for the app to draw its bars live.
+    for name, snakes, accents in (('face-on-light', SLATE_DARK, INDIGO), ('face-on-dark', WHITE, INDIGO_ELECTRIC)):
+        face = crop(paint(mouthless_white, mouthless_indigo, snakes, accents)).resize((512, 512), Image.LANCZOS)
+        face.quantize(128, method=Image.FASTOCTREE).save(OUT / f'{name}.png', optimize=True)
+    bars = []
+    for x, y, w, h in mouth_bars():
+        (left, top), (right, bottom) = crop.point(x, y, 512), crop.point(x + w, y + h, 512)
+        bars.append({'x': round(left, 2), 'y': round(top, 2), 'width': round(right - left, 2), 'height': round(bottom - top, 2)})
+    FACE_JSON.parent.mkdir(parents=True, exist_ok=True)
+    FACE_JSON.write_text(json.dumps({'size': 512, 'bars': bars}, indent=2) + '\n')
 
     # Favicon: the mark on the brand's dark square. At 16 px the outer snakes are noise,
     # so that size zooms in on the face (dark face, indigo mouth, framed by the hair).

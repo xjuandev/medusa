@@ -4,6 +4,8 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { SiteHeader } from '../layout/site-header.tsx'
 import appCss from '../styles.css?url'
+import { buttonClass } from '#/ui/button.tsx'
+import { Page, PageTitle } from '#/ui/layout.tsx'
 
 export const Route = createRootRoute({
   head: () => ({
@@ -27,7 +29,10 @@ export const Route = createRootRoute({
       // TODO(step 10): make og:image absolute once the production domain exists; some sites ignore relative ones.
       { property: 'og:type', content: 'website' },
       { property: 'og:title', content: 'Medusa Interviews' },
-      { property: 'og:description', content: 'Practica tu entrevista técnica en inglés, con voz, para una oferta real.' },
+      {
+        property: 'og:description',
+        content: 'Practica tu entrevista técnica en inglés, con voz, para una oferta real.',
+      },
       { property: 'og:image', content: '/brand/share.png' },
       { name: 'twitter:card', content: 'summary_large_image' },
     ],
@@ -45,12 +50,15 @@ export const Route = createRootRoute({
 
 function NotFound() {
   return (
-    <main className="mx-auto max-w-3xl space-y-3 p-8">
-      <h1 className="text-3xl font-bold">Esta página no existe</h1>
-      <Link to="/" className="text-blue-700 underline">
+    <Page>
+      <PageTitle
+        title="Esta página no existe"
+        subtitle="Puede que el enlace esté mal escrito o que la página ya no exista."
+      />
+      <Link to="/" className={buttonClass()}>
         Volver al inicio
       </Link>
-    </main>
+    </Page>
   )
 }
 

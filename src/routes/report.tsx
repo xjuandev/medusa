@@ -4,6 +4,8 @@ import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { loadResult } from '#/interview/session.ts'
 import { ReportView } from '#/report/report-view.tsx'
 import { useReport } from '#/report/use-report.ts'
+import { buttonClass } from '#/ui/button.tsx'
+import { Notice, Page } from '#/ui/layout.tsx'
 
 export const Route = createFileRoute('/report')({ component: ReportPage })
 
@@ -17,20 +19,17 @@ function ReportPage() {
   useEffect(() => setResult(loadResult()), [])
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
-      <h1 className="text-3xl font-bold">Medusa</h1>
-
+    <Page>
       {result === null && (
-        <p>
-          No hay ninguna entrevista terminada.{' '}
-          <Link to="/" className="text-blue-700 underline">
-            Prepara una aquí
+        <Notice tone="info">
+          <p>No hay ninguna entrevista terminada.</p>
+          <Link to="/" className={buttonClass()}>
+            Preparar una entrevista
           </Link>
-          .
-        </p>
+        </Notice>
       )}
 
       {result && <ReportView result={result} state={report} onRetry={report.retry} />}
-    </main>
+    </Page>
   )
 }
