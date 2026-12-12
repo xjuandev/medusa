@@ -5,14 +5,29 @@ import type { Report } from '#/report/report-state.ts'
 
 // Hands the interview from one page to the next, in this browser tab only:
 //   home ──plan──▶ /interview ──result──▶ /report ──report──▶ itself, after a reload
+//     ▲ CV and offer, to prepare another interview                │
+//     └────────────────────────────────────────────────────────────┘
 // sessionStorage survives a reload and disappears when the tab closes,
 // so nothing about the candidate stays behind.
 
 export type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
 
+const INPUTS_KEY = 'medusa.inputs'
 const PLAN_KEY = 'medusa.plan'
 const RESULT_KEY = 'medusa.result'
 const REPORT_KEY = 'medusa.report'
+
+export type Inputs = { cv: string; offer: string }
+
+// What the candidate pasted, so "Preparar otra entrevista" does not ask for it again.
+export function saveInputs(inputs: Inputs) {
+  sessionStorage.setItem(INPUTS_KEY, JSON.stringify(inputs))
+}
+
+export function loadInputs(): Inputs | null {
+  const inputs = readJson(INPUTS_KEY) as Partial<Inputs> | null
+  return typeof inputs?.cv === 'string' && typeof inputs.offer === 'string' ? { cv: inputs.cv, offer: inputs.offer } : null
+}
 
 // A new plan starts a new interview: whatever came after the old one goes.
 export function savePlan(plan: Plan) {

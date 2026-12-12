@@ -1,4 +1,5 @@
 import type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
+import { ReportActions } from './report-actions.tsx'
 import type { Report } from './report-state.ts'
 import type { ReportState } from './use-report.ts'
 
@@ -20,7 +21,7 @@ export function ReportView(props: { result: InterviewResult; state: ReportState;
       </header>
 
       {status === 'failed' && (
-        <div className="space-y-2 rounded border border-red-300 bg-red-50 p-3">
+        <div className="space-y-2 rounded border border-red-300 bg-red-50 p-3 print:hidden">
           <p className="text-red-700">El informe se cortó antes de terminar. Lo que alcanzó a llegar sigue abajo.</p>
           <button className="rounded bg-black px-4 py-2 text-white" onClick={onRetry}>
             Volver a escribirlo
@@ -81,6 +82,8 @@ export function ReportView(props: { result: InterviewResult; state: ReportState;
           ))}
         </ul>
       </Section>
+
+      {status === 'done' && <ReportActions result={result} />}
     </article>
   )
 }
@@ -106,7 +109,7 @@ function QuestionCard(props: {
 }) {
   const { number, item, feedback, writing } = props
   return (
-    <div className="space-y-3 rounded border p-4">
+    <div className="space-y-3 rounded border p-4 break-inside-avoid">
       <p className="text-sm text-gray-500">
         Pregunta {number} · {item.question.topic}
       </p>

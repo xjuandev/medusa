@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
-import { savePlan } from '#/interview/session.ts'
+import { useEffect, useState } from 'react'
+import { loadInputs, saveInputs, savePlan } from '#/interview/session.ts'
 import { usePlan } from '#/interview/use-plan.ts'
 import type { PlanState } from '#/interview/use-plan.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
@@ -16,6 +16,14 @@ function Home() {
   const { state, start } = usePlan()
   const whisper = useWhisperDownload()
   const navigate = useNavigate()
+
+  // Coming back from a report: the CV and the offer are already filled in.
+  useEffect(() => {
+    const inputs = loadInputs()
+    if (!inputs) return
+    setCv(inputs.cv)
+    setOffer(inputs.offer)
+  }, [])
 
   function fillWithSample() {
     setCv(SAMPLE_CV)
@@ -42,6 +50,7 @@ function Home() {
           onClick={() => {
             // Whisper downloads while the plan is written, so it is ready for the first answer.
             whisper.start()
+            saveInputs({ cv, offer })
             start(cv, offer)
           }}
         >
