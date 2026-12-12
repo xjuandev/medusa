@@ -11,9 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as InterviewRouteImport } from './routes/interview'
-import { Route as LabRouteImport } from './routes/lab'
 import { Route as SummaryRouteImport } from './routes/summary'
-import { Route as ApiStreamTestRouteImport } from './routes/api/stream-test'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -25,58 +23,40 @@ const InterviewRoute = InterviewRouteImport.update({
   path: '/interview',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LabRoute = LabRouteImport.update({
-  id: '/lab',
-  path: '/lab',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SummaryRoute = SummaryRouteImport.update({
   id: '/summary',
   path: '/summary',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiStreamTestRoute = ApiStreamTestRouteImport.update({
-  id: '/api/stream-test',
-  path: '/api/stream-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
-  '/lab': typeof LabRoute
   '/summary': typeof SummaryRoute
-  '/api/stream-test': typeof ApiStreamTestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
-  '/lab': typeof LabRoute
   '/summary': typeof SummaryRoute
-  '/api/stream-test': typeof ApiStreamTestRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
-  '/lab': typeof LabRoute
   '/summary': typeof SummaryRoute
-  '/api/stream-test': typeof ApiStreamTestRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/interview' | '/lab' | '/summary' | '/api/stream-test'
+  fullPaths: '/' | '/interview' | '/summary'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/interview' | '/lab' | '/summary' | '/api/stream-test'
-  id: '__root__' | '/' | '/interview' | '/lab' | '/summary' | '/api/stream-test'
+  to: '/' | '/interview' | '/summary'
+  id: '__root__' | '/' | '/interview' | '/summary'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   InterviewRoute: typeof InterviewRoute
-  LabRoute: typeof LabRoute
   SummaryRoute: typeof SummaryRoute
-  ApiStreamTestRoute: typeof ApiStreamTestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -95,25 +75,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InterviewRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lab': {
-      id: '/lab'
-      path: '/lab'
-      fullPath: '/lab'
-      preLoaderRoute: typeof LabRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/summary': {
       id: '/summary'
       path: '/summary'
       fullPath: '/summary'
       preLoaderRoute: typeof SummaryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/stream-test': {
-      id: '/api/stream-test'
-      path: '/api/stream-test'
-      fullPath: '/api/stream-test'
-      preLoaderRoute: typeof ApiStreamTestRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -122,9 +88,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   InterviewRoute: InterviewRoute,
-  LabRoute: LabRoute,
   SummaryRoute: SummaryRoute,
-  ApiStreamTestRoute: ApiStreamTestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
