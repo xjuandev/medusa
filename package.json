@@ -15,6 +15,7 @@
     "try:turn": "node --env-file=.env scripts/try-turn.ts",
     "try:report": "node --env-file=.env scripts/try-report.ts",
     "try:accounts": "node --env-file=.env scripts/try-accounts.ts",
+    "check:try-this": "node --env-file=.env scripts/check-try-this.ts",
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {

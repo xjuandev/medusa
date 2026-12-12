@@ -12,8 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as InterviewRouteImport } from './routes/interview'
 import { Route as ReportRouteImport } from './routes/report'
-import { Route as SummaryRouteImport } from './routes/summary'
-import { Route as VoiceLabRouteImport } from './routes/voice-lab'
 import { Route as ReportsIndexRouteImport } from './routes/reports.index'
 import { Route as ReportsReportIdRouteImport } from './routes/reports.$reportId'
 
@@ -32,16 +30,6 @@ const ReportRoute = ReportRouteImport.update({
   path: '/report',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SummaryRoute = SummaryRouteImport.update({
-  id: '/summary',
-  path: '/summary',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VoiceLabRoute = VoiceLabRouteImport.update({
-  id: '/voice-lab',
-  path: '/voice-lab',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ReportsIndexRoute = ReportsIndexRouteImport.update({
   id: '/reports/',
   path: '/reports/',
@@ -57,8 +45,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/report': typeof ReportRoute
-  '/summary': typeof SummaryRoute
-  '/voice-lab': typeof VoiceLabRoute
   '/reports/$reportId': typeof ReportsReportIdRoute
   '/reports/': typeof ReportsIndexRoute
 }
@@ -66,8 +52,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/report': typeof ReportRoute
-  '/summary': typeof SummaryRoute
-  '/voice-lab': typeof VoiceLabRoute
   '/reports/$reportId': typeof ReportsReportIdRoute
   '/reports': typeof ReportsIndexRoute
 }
@@ -76,37 +60,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/interview': typeof InterviewRoute
   '/report': typeof ReportRoute
-  '/summary': typeof SummaryRoute
-  '/voice-lab': typeof VoiceLabRoute
   '/reports/$reportId': typeof ReportsReportIdRoute
   '/reports/': typeof ReportsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/interview'
-    | '/report'
-    | '/summary'
-    | '/voice-lab'
-    | '/reports/$reportId'
-    | '/reports/'
+  fullPaths: '/' | '/interview' | '/report' | '/reports/$reportId' | '/reports/'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/interview'
-    | '/report'
-    | '/summary'
-    | '/voice-lab'
-    | '/reports/$reportId'
-    | '/reports'
+  to: '/' | '/interview' | '/report' | '/reports/$reportId' | '/reports'
   id:
     | '__root__'
     | '/'
     | '/interview'
     | '/report'
-    | '/summary'
-    | '/voice-lab'
     | '/reports/$reportId'
     | '/reports/'
   fileRoutesById: FileRoutesById
@@ -115,8 +81,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   InterviewRoute: typeof InterviewRoute
   ReportRoute: typeof ReportRoute
-  SummaryRoute: typeof SummaryRoute
-  VoiceLabRoute: typeof VoiceLabRoute
   ReportsReportIdRoute: typeof ReportsReportIdRoute
   ReportsIndexRoute: typeof ReportsIndexRoute
 }
@@ -144,20 +108,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/summary': {
-      id: '/summary'
-      path: '/summary'
-      fullPath: '/summary'
-      preLoaderRoute: typeof SummaryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/voice-lab': {
-      id: '/voice-lab'
-      path: '/voice-lab'
-      fullPath: '/voice-lab'
-      preLoaderRoute: typeof VoiceLabRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/reports/': {
       id: '/reports/'
       path: '/reports'
@@ -179,8 +129,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   InterviewRoute: InterviewRoute,
   ReportRoute: ReportRoute,
-  SummaryRoute: SummaryRoute,
-  VoiceLabRoute: VoiceLabRoute,
   ReportsReportIdRoute: ReportsReportIdRoute,
   ReportsIndexRoute: ReportsIndexRoute,
 }
@@ -189,10 +137,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

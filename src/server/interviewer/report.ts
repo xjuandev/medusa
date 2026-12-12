@@ -116,7 +116,7 @@ How to write:
 - Every field is in neutral Latin American Spanish, addressing the candidate as "tú", except "tryThis", which is in English.
 - Write real Spanish: "la oferta", "los informes", "las consultas", not "el job", "los reports", "los queries". Keep the names of technologies as they are (DynamoDB, Lambda, pull request).
 - Warm and direct, like a mentor who wants them to get the job. No flattery and no filler.
-- Every statement must come from what the candidate actually said. Quote short phrases of their answers in English, in quotation marks, when it helps.
+- Every statement must come from what the candidate actually said. Quote short phrases of their answers in English, in single quotes ('like this') so the JSON stays valid, when it helps.
 - Do not invent experience, projects, stories or numbers that are not in the answers.
 - An empty, very short or off-topic answer is feedback too: say so kindly and clearly, and explain what the question was looking for.
 
@@ -139,8 +139,12 @@ Answer with JSON Lines and nothing else: no code fences, no text before or after
    feedback: 2 or 3 sentences on what went well and what the answer was missing.
    tryThis: in English, 1 or 2 spoken sentences showing how a stronger answer could start.
    It is required whenever a rubric point is missing; it is an empty string only when every point was covered.
-   Never make up an example, a story or a number. Use the candidate's own facts, and where they gave none, leave a gap in square brackets for them to fill:
-   "One time I noticed [a problem nobody owned]. I [what you did], and [the result, with a number if you have one]." 
+   Two kinds of content, and the line between them matters:
+   - Reasoning about the question ("I would start with unit tests for…", "I haven't used Kubernetes yet, but I would ask…") is written out in full, without brackets, using the question and the job offer.
+   - The candidate's own past (what they did, where, with whom, what happened, any number) comes only from their answers. Whatever they did not say goes in square brackets that describe what to put there, never filled in for them.
+   Good: "One time I noticed [a problem nobody owned]. I [what you did], and [the result, with a number if you have one]."
+   Bad: "I created a review checklist, and within two weeks we saw fewer bugs." (a story the candidate never told)
+   Bad: "I [sat with them and reviewed their next 3 PRs]." (the brackets are filled in for them)
 5. Up to 3 resource lines: {"type": "resource", "id": "testing", "why": "Te ayuda a…"}
    Pick only ids from the catalog below, the ones that best help with the improvements.
    why: one sentence on how it helps with this candidate's improvement. Claim only what the catalog says the resource teaches.
@@ -179,5 +183,5 @@ ${result.warmUp || '(no answer)'}
 
 ${questions.join('\n\n')}
 
-Recuerda: todo el informe va en español, salvo "tryThis", que va en inglés. Cada pregunta con puntos "missing" lleva su "tryThis". No menciones errores de transcripción.`
+Recuerda: todo el informe va en español, salvo "tryThis", que va en inglés. Cada pregunta con puntos "missing" lleva su "tryThis". En "tryThis", lo que el candidato no contó de su experiencia va entre [corchetes] que describen qué poner. No menciones errores de transcripción.`
 }

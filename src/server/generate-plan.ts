@@ -5,9 +5,14 @@ import { streamPlan } from './interviewer/index.ts'
 // The browser's door to the interview plan. The browser sends only the CV and
 // the job offer; the server writes the prompt. Size limits keep a guest from
 // spending Bedrock credits on huge inputs.
+export const INPUT_LIMITS = {
+  cv: { min: 200, max: 20_000 },
+  offer: { min: 200, max: 10_000 },
+}
+
 const PlanInput = z.object({
-  cv: z.string().trim().min(200).max(20_000),
-  offer: z.string().trim().min(200).max(10_000),
+  cv: z.string().trim().min(INPUT_LIMITS.cv.min).max(INPUT_LIMITS.cv.max),
+  offer: z.string().trim().min(INPUT_LIMITS.offer.min).max(INPUT_LIMITS.offer.max),
 })
 
 export const generatePlan = createServerFn({ method: 'POST' })

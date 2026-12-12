@@ -41,7 +41,9 @@ function InterviewPage() {
         </p>
       )}
 
-      {plan && <InterviewRoom plan={plan} whisper={whisper.download} onFinish={finish} />}
+      {plan && (
+        <InterviewRoom plan={plan} whisper={whisper.download} onRetryDownload={whisper.start} onFinish={finish} />
+      )}
     </main>
   )
 }
