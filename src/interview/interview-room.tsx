@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useBlocker } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { TalkingFace } from '#/brand/talking-face.tsx'
 import type { FaceMode } from '#/brand/talking-face.tsx'
@@ -25,7 +25,13 @@ export function InterviewRoom(props: {
   onFinish: (result: InterviewResult) => void
 }) {
   const { plan, whisper, engine, onRetryDownload, onFinish } = props
-  const { room, level, questionCount, start, finishAnswer, repeatQuestion, retry } = useVoiceInterview(plan, onFinish)
+  const { room, level, questionCount, start, finishAnswer, repeatQuestion, retry, isUnderway } = useVoiceInterview(
+    plan,
+    onFinish,
+  )
+  // Leaving in the middle ends the interview: ask first. Inside the app, our own dialog;
+  // closing or reloading the tab, the browser's own (it does not allow custom text).
+  const leaving = useBlocker({ shouldBlockFn: isUnderway, enableBeforeUnload: isUnderway, withResolver: true })
   const [showText, setShowText] = useState(false)
 
   // A new question hides its text again.
@@ -72,6 +78,7 @@ export function InterviewRoom(props: {
 
   return (
     <div className="space-y-4">
+      {leaving.status === 'blocked' && <LeaveDialog onStay={leaving.reset} onLeave={leaving.proceed} />}
       <section className="space-y-6 rounded-3xl bg-gradient-to-b from-brand/5 to-surface p-6 shadow-soft sm:p-10">
         <Progress room={room} plan={plan} questionCount={questionCount} />
 
@@ -276,4 +283,35 @@ function minutes(ms: number) {
 
 function mb(bytes: number) {
   return Math.round(bytes / 1_000_000)
+}
+
+// Shown when the candidate tries to leave the room mid-interview (a link, the back button…).
+function LeaveDialog(props: { onStay: () => void; onLeave: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" role="presentation">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="leave-title"
+        aria-describedby="leave-text"
+        className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-6 shadow-soft"
+      >
+        <h2 id="leave-title" className="text-lg font-bold">
+          ¿Salir de la entrevista?
+        </h2>
+        <div id="leave-text" className="space-y-2 text-sm text-muted">
+          <p>Si sales ahora, la entrevista termina aquí y no recibirás el informe.</p>
+          <p>En esta demo, una entrevista empezada cuenta como uno de tus intentos del día, aunque no la termines.</p>
+        </div>
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button variant="secondary" onClick={props.onLeave}>
+            Salir y perder el intento
+          </Button>
+          <Button autoFocus onClick={props.onStay}>
+            Seguir con la entrevista
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
 }

@@ -6,16 +6,7 @@ import { startListening } from '#/voice/listener.ts'
 import type { Listening } from '#/voice/listener.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Speech } from '#/voice/speaker.ts'
-import {
-  AFTER_WARM_UP,
-  CLOSING,
-  FILLERS,
-  INTRO,
-  MAX_ANSWER_MS,
-  allowedActions,
-  askAgain,
-  decide,
-} from './director.ts'
+import { AFTER_WARM_UP, CLOSING, FILLERS, INTRO, MAX_ANSWER_MS, allowedActions, askAgain, decide } from './director.ts'
 import type { Decision, Turn } from './director.ts'
 import type { InterviewResult, QuestionResult } from './session.ts'
 
@@ -76,24 +67,35 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
   const playing = useRef<Speech | null>(null)
   const filler = useRef<Promise<void> | null>(null)
   const fillerTurn = useRef(0)
+  const fillerPlaying = useRef<Speech | null>(null)
   const speeches = useRef(new Map<string, Promise<Speech>>())
   const failedStep = useRef<(() => Promise<void>) | null>(null)
+  // The candidate left the room: every step still running stops at its next await.
+  const left = useRef(false)
+  // Started and not finished: leaving now ends the interview (and its pass is spent).
+  const underway = useRef(false)
 
   // Ask Polly early for what Medusa says first, so the interview starts without a wait.
   useEffect(() => {
+    left.current = false // React runs this twice in development: undo the first cleanup
     for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, ...askAgain(-1, INTRO), ...FILLERS])
       speech(text).catch(() => {})
     return () => {
-      // Leaving the page: microphone off, Medusa quiet.
+      // Leaving the page: microphone off, Medusa quiet, and nothing more starts.
+      left.current = true
       clearTimeout(answerTimer.current)
       listening.current?.cancel()
+      listening.current = null
       playing.current?.stop()
+      fillerPlaying.current?.stop()
     }
   }, [])
 
   // ── what the screen sees ─────────────────────────────────────────────
 
   function show(phase: Phase, extra: Partial<Room> = {}) {
+    if (left.current) return
+    underway.current = phase !== 'ready' && phase !== 'finished' && !extra.limited
     const f = flow.current
     setRoom({
       phase,
@@ -110,6 +112,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     try {
       await step()
     } catch (error) {
+      if (left.current) return // stopped on purpose, not a failure
       failedStep.current = step
       fail(error)
     }
@@ -133,14 +136,21 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     filler.current = null
     show('speaking')
     for (const text of texts) {
-      playing.current = await speech(text)
-      await playing.current.play()
+      const prepared = await speech(text)
+      stopIfLeft()
+      playing.current = prepared
+      await prepared.play()
+      stopIfLeft()
     }
     playing.current = null
   }
 
   async function listen() {
-    listening.current = await startListening({ onLevel: setLevel })
+    stopIfLeft()
+    const mic = await startListening({ onLevel: setLevel })
+    if (left.current) mic.cancel() // the page closed while the microphone was starting
+    stopIfLeft()
+    listening.current = mic
     answerTimer.current = setTimeout(() => void finishAnswer(), MAX_ANSWER_MS)
     show('listening', { listeningSince: Date.now() })
     // While the candidate answers, fetch the next question's audio so it plays without a wait.
@@ -179,7 +189,11 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
   function sayFiller() {
     const text = FILLERS[fillerTurn.current++ % FILLERS.length]
     filler.current = speech(text)
-      .then((prepared) => prepared.play())
+      .then((prepared) => {
+        if (left.current) return
+        fillerPlaying.current = prepared
+        return prepared.play()
+      })
       .catch(() => {})
   }
 
@@ -238,6 +252,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
       elapsedMs: Date.now() - f.startedAt,
     }
     const judgment = await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
+    stopIfLeft()
     f.unjudgedAnswer = null
     const decision = decide(turn, judgment)
 
@@ -294,5 +309,13 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     })
   }
 
-  return { room, level, questionCount: questions.length, start, finishAnswer, repeatQuestion, retry }
+  function stopIfLeft() {
+    if (left.current) throw new Error('The candidate left the interview.')
+  }
+
+  // Read by the room's "leave?" guard. A function, not state: onFinish navigates to the
+  // report in the same moment the interview finishes, before React re-renders.
+  const isUnderway = () => underway.current
+
+  return { room, level, questionCount: questions.length, start, finishAnswer, repeatQuestion, retry, isUnderway }
 }
