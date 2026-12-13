@@ -11,10 +11,9 @@ import {
   FILLERS,
   INTRO,
   MAX_ANSWER_MS,
-  UNHEARD,
   allowedActions,
+  askAgain,
   decide,
-  unheard,
 } from './director.ts'
 import type { Decision, Turn } from './director.ts'
 import type { InterviewResult, QuestionResult } from './session.ts'
@@ -80,7 +79,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
 
   // Ask Polly early for what Medusa says first, so the interview starts without a wait.
   useEffect(() => {
-    for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, UNHEARD, ...FILLERS])
+    for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, ...askAgain(-1, INTRO), ...FILLERS])
       speech(text).catch(() => {})
     return () => {
       // Leaving the page: microphone off, Medusa quiet.
@@ -213,6 +212,12 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     }
     const answer = f.unjudgedAnswer ?? ''
 
+    // Nothing heard: the same question again, never the next one.
+    if (!answer) {
+      f.unjudgedAnswer = null
+      return speakThenListen(...askAgain(f.questionIndex, f.asked))
+    }
+
     if (f.questionIndex === -1) {
       f.warmUp = answer
       f.unjudgedAnswer = null
@@ -230,10 +235,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
       answer,
       elapsedMs: Date.now() - f.startedAt,
     }
-    // Nothing heard: no model call, and no follow-up or repeat of the same question.
-    const judgment = answer
-      ? await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
-      : unheard(question.rubric.length)
+    const judgment = await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
     f.unjudgedAnswer = null
     const decision = decide(turn, judgment)
 

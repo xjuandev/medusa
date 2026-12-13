@@ -43,3 +43,14 @@ test('only punctuation left means nothing was said', () => {
   assert.equal(cleanTranscript('… .'), '')
   assert.equal(cleanTranscript(''), '')
 })
+
+test('a whole sentence or answer written twice in a row is kept once', () => {
+  const sentence = 'I led the migration of our image processing to Lambda.'
+  assert.equal(cleanTranscript(`${sentence} ${sentence}`), sentence)
+  assert.equal(cleanTranscript(`Yes. ${sentence} ${sentence} ${sentence} Thanks.`), `Yes. ${sentence} Thanks.`)
+  // Short phrases said twice are normal speech, and stay.
+  assert.equal(
+    cleanTranscript('Very, very important. I think, I think so.'),
+    'Very, very important. I think, I think so.',
+  )
+})

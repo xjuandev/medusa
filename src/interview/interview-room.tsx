@@ -82,12 +82,7 @@ export function InterviewRoom(props: {
             {room.phase === 'thinking' && 'Medusa está pensando…'}
             {room.phase === 'failed' && 'Algo se interrumpió'}
           </p>
-          {room.phase === 'listening' && (
-            <>
-              <AnswerTimer since={room.listeningSince} />
-              <p className="text-sm text-muted">Si su boca se mueve cuando hablas, Medusa te está escuchando.</p>
-            </>
-          )}
+          {room.phase === 'listening' && <AnswerTimer since={room.listeningSince} />}
           {room.phase === 'thinking' && engine === 'cpu' && whisper.status !== 'downloading' && (
             <p className="text-sm text-muted">Tu voz se pasa a texto en tu equipo: puede tardar unos segundos.</p>
           )}
@@ -132,12 +127,16 @@ export function InterviewRoom(props: {
       </section>
 
       {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
-      {room.lastAnswer && room.phase !== 'listening' && <LastAnswer answer={room.lastAnswer} plan={plan} />}
+      {/* Only while Medusa asks again about the same question (a follow-up, a repeat, nothing
+          heard): once she moves to the next one, the old answer would only confuse. */}
+      {room.lastAnswer && room.phase === 'speaking' && room.lastAnswer.questionIndex === room.questionIndex && (
+        <LastAnswer answer={room.lastAnswer} plan={plan} />
+      )}
     </div>
   )
 }
 
-// What Medusa understood of the last answer, and which question it answered.
+// What Medusa understood of the last answer, while she asks about it again.
 // Nothing understood: say so plainly, with what to check.
 function LastAnswer({ answer, plan }: { answer: NonNullable<Room['lastAnswer']>; plan: Plan }) {
   const to =
@@ -149,7 +148,7 @@ function LastAnswer({ answer, plan }: { answer: NonNullable<Room['lastAnswer']>;
       <Notice tone="warning">
         <p className="font-semibold">No escuchamos tu respuesta a {to}.</p>
         <p>
-          Revisa que tu micrófono esté encendido y sin silenciar, y habla cerca de él. Medusa siguió con la entrevista.
+          Revisa que tu micrófono esté encendido y sin silenciar, y habla cerca de él. Medusa te repite la pregunta.
         </p>
       </Notice>
     )

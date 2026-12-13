@@ -6,6 +6,8 @@
 //   "[BLANK_AUDIO]"                             → ""
 //   "I think so. (coughs) Yes."                 → "I think so. Yes."
 //   "you you you you you"                       → "you"
+//   "I led the migration to Lambda. I led the migration to Lambda."
+//                                               → "I led the migration to Lambda."
 //   "So"  /  "Thank you."  (and nothing else)   → ""
 //   "I worked with React and Node."             → unchanged
 
@@ -18,6 +20,8 @@ const ALONE =
   /^(so|you|oh|uh|um|okay|ok|bye|thanks|thank you|thank you very much|thanks for watching|thank you for watching)[.,!?…]*$/i
 // The same word or short phrase this many times in a row is a loop, not speech.
 const LOOP_TIMES = 3
+// A phrase this long said twice in a row is Whisper repeating itself, not the candidate.
+const LONG_PHRASE_WORDS = 6
 
 export function cleanTranscript(text: string): string {
   const words = text.replace(ANNOTATION, ' ').split(/\s+/).filter(Boolean)
@@ -29,12 +33,24 @@ export function cleanTranscript(text: string): string {
   return /[\p{L}\p{N}]/u.test(result) ? result : ''
 }
 
-// Keeps one copy of a phrase of 1 to 4 words that repeats LOOP_TIMES or more in a row.
+// Keeps one copy of a phrase of 1 to 4 words that repeats LOOP_TIMES or more in a row,
+// and of a phrase of LONG_PHRASE_WORDS or more that comes twice or more in a row.
 function dropLoops(words: string[]) {
   const out: string[] = []
   let i = 0
   while (i < words.length) {
     let skipped = false
+    // The longest repeat first, so a repeated answer is kept whole, once.
+    for (let size = Math.floor((words.length - i) / 2); size >= LONG_PHRASE_WORDS && !skipped; size--) {
+      const phrase = words.slice(i, i + size)
+      let times = 1
+      while (sameWords(words.slice(i + times * size, i + (times + 1) * size), phrase)) times++
+      if (times >= 2) {
+        out.push(...phrase)
+        i += times * size
+        skipped = true
+      }
+    }
     for (let size = 1; size <= 4 && !skipped; size++) {
       const phrase = words.slice(i, i + size)
       if (phrase.length < size) break

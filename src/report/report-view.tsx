@@ -31,6 +31,7 @@ export function ReportView(props: {
           Este informe lo escribe una IA y puede equivocarse. Tómalo como una guía para practicar, no como una
           evaluación definitiva.
         </AiNote>
+        <TranscriptionNote />
       </header>
 
       {status === 'failed' && (
@@ -194,7 +195,9 @@ function QuestionCard(props: {
       )}
 
       <details className="group text-sm">
-        <summary className="cursor-pointer font-medium text-muted hover:text-ink">Lo que respondiste</summary>
+        <summary className="cursor-pointer font-medium text-muted hover:text-ink">
+          Lo que respondiste (según la transcripción)
+        </summary>
         <div className="mt-3 space-y-3 rounded-xl bg-canvas p-4">
           {item.exchanges.map((exchange, turn) => (
             <div key={turn} className="space-y-1">
@@ -207,6 +210,21 @@ function QuestionCard(props: {
         </div>
       </details>
     </Card>
+  )
+}
+
+// How far to trust the transcribed answers, with the figure from our own accent test
+// (docs/bitacora.md: 26–30% of words differ, mostly technical terms).
+function TranscriptionNote() {
+  return (
+    <Notice tone="info">
+      <p className="font-semibold">Tus respuestas se pasaron a texto automáticamente.</p>
+      <p>
+        En nuestras pruebas con acento latino, cerca de 1 de cada 4 palabras sale distinta a lo que se dijo, sobre todo
+        en términos técnicos (por ejemplo, "Lambda" puede salir como "London"). Medusa evalúa la idea de tu respuesta,
+        no cada palabra, y no te penaliza por esos errores.
+      </p>
+    </Notice>
   )
 }
 
