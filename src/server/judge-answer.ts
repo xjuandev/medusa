@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { judgeTurn } from './interviewer/index.ts'
+import { spendFromPass } from './limits/current-pass.ts'
 import { QuestionSchema } from './interviewer/plan.ts'
 import { ExchangeSchema } from './interviewer/turn.ts'
 
@@ -16,4 +17,7 @@ const TurnInput = z.object({
 
 export const judgeAnswer = createServerFn({ method: 'POST' })
   .validator(TurnInput)
-  .handler(({ data }) => judgeTurn(data))
+  .handler(async ({ data }) => {
+    await spendFromPass('judgments')
+    return judgeTurn(data)
+  })

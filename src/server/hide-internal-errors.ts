@@ -1,4 +1,6 @@
 import { createMiddleware } from '@tanstack/react-start'
+import { LIMIT_ERROR_PREFIX } from '#/lib/demo-limit.ts'
+import { LimitReached } from './limits/rules.ts'
 
 // Runs around every server function (registered in src/start.ts).
 //
@@ -30,7 +32,9 @@ async function* guardStream<T>(stream: AsyncIterable<T>) {
   }
 }
 
+// A demo limit is not an internal error: the browser gets its reason, to explain it.
 function publicError(error: unknown) {
+  if (error instanceof LimitReached) return new Error(`${LIMIT_ERROR_PREFIX}${error.reason}`)
   const ref = crypto.randomUUID().slice(0, 8)
   console.error(`Server error (ref ${ref})`, error)
   return new Error(`Server error (ref ${ref})`)

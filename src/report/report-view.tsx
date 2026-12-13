@@ -4,6 +4,7 @@ import { AiNote, Card, Notice } from '#/ui/layout.tsx'
 import { ReportActions } from './report-actions.tsx'
 import type { Report } from './report-state.ts'
 import { studyLinks } from './study-links.ts'
+import { LIMIT_MESSAGES } from '#/lib/demo-limit.ts'
 import type { ReportState } from './use-report.ts'
 
 // The report on screen. It only paints what it receives: a section that has not
@@ -38,8 +39,14 @@ export function ReportView(props: {
       {status === 'failed' && (
         <div className="print:hidden">
           <Notice tone="error">
-            <p>El informe se cortó antes de terminar. Lo que alcanzó a llegar sigue abajo.</p>
-            <Button onClick={onRetry}>Volver a escribirlo</Button>
+            {state.limit ? (
+              <p>{LIMIT_MESSAGES[state.limit]}</p>
+            ) : (
+              <>
+                <p>El informe se cortó antes de terminar. Lo que alcanzó a llegar sigue abajo.</p>
+                <Button onClick={onRetry}>Volver a escribirlo</Button>
+              </>
+            )}
           </Notice>
         </div>
       )}
