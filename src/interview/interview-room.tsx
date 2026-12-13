@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { TalkingFace } from '#/brand/talking-face.tsx'
 import type { FaceMode } from '#/brand/talking-face.tsx'
 import type { Plan } from '#/server/interviewer/index.ts'
+import type { Engine } from '#/voice/engine.ts'
 import { Button } from '#/ui/button.tsx'
 import { AiNote, Card, Notice, PageTitle } from '#/ui/layout.tsx'
 import { MAX_ANSWER_MS } from './director.ts'
@@ -18,10 +19,11 @@ import type { Room } from './use-voice-interview.ts'
 export function InterviewRoom(props: {
   plan: Plan
   whisper: WhisperDownload
+  engine?: Engine // where Whisper runs; unknown until the download starts
   onRetryDownload: () => void
   onFinish: (result: InterviewResult) => void
 }) {
-  const { plan, whisper, onRetryDownload, onFinish } = props
+  const { plan, whisper, engine, onRetryDownload, onFinish } = props
   const { room, level, questionCount, start, finishAnswer, repeatQuestion, retry } = useVoiceInterview(plan, onFinish)
   const [showText, setShowText] = useState(false)
 
@@ -54,6 +56,7 @@ export function InterviewRoom(props: {
           </Card>
           <MicCheck whisper={whisper} />
         </div>
+        <EngineNote engine={engine} />
         {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
         <Button size="lg" onClick={start}>
           Empezar entrevista
@@ -84,6 +87,9 @@ export function InterviewRoom(props: {
               <AnswerTimer since={room.listeningSince} />
               <p className="text-sm text-muted">Si su boca se mueve cuando hablas, Medusa te está escuchando.</p>
             </>
+          )}
+          {room.phase === 'thinking' && engine === 'cpu' && whisper.status !== 'downloading' && (
+            <p className="text-sm text-muted">Tu voz se pasa a texto en tu equipo: puede tardar unos segundos.</p>
           )}
           {room.phase === 'thinking' && whisper.status === 'downloading' && (
             <p className="text-sm text-muted">
@@ -214,6 +220,33 @@ function AnswerTimer({ since }: { since?: number }) {
     <span className="rounded-full bg-surface px-3 py-1 text-sm text-ink/70 tabular-nums shadow-soft">
       {minutes(Math.max(0, now - since))} / {minutes(MAX_ANSWER_MS)}
     </span>
+  )
+}
+
+// Where the candidate's voice becomes text, and what that means for the wait.
+// On the processor: why Medusa takes a few seconds, and how to turn the graphics card on.
+function EngineNote({ engine }: { engine?: Engine }) {
+  if (engine === 'gpu') {
+    return (
+      <p className="text-sm text-success">
+        Tu voz se pasa a texto con la tarjeta gráfica de tu equipo: Medusa te responde en un par de segundos.
+      </p>
+    )
+  }
+  if (engine !== 'cpu') return null
+  return (
+    <Notice tone="info">
+      <p className="font-semibold">Medusa tardará unos segundos en responderte.</p>
+      <p>
+        Tu voz se pasa a texto dentro de tu equipo, sin subirla a internet. Tu navegador no está usando la tarjeta
+        gráfica (WebGPU), así que lo hace el procesador: unos 5 a 10 segundos después de cada respuesta.
+      </p>
+      <p>
+        Si tu equipo tiene tarjeta gráfica, activa WebGPU y será unas 4 veces más rápido. Chrome y Edge actualizados la
+        traen activada en Windows y Mac. En Linux, abre <code className="rounded bg-ink/5 px-1">chrome://flags</code>,
+        activa "Unsafe WebGPU Support" y "Vulkan", y reinicia el navegador.
+      </p>
+    </Notice>
   )
 }
 

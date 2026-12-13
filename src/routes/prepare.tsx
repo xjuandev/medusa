@@ -176,7 +176,7 @@ function PlanProgress(props: {
 
       {whisper.status === 'downloading' && (
         <p className="text-sm text-muted">
-          Mientras tanto se descarga el oído de Medusa: {mb(whisper.loadedBytes)} de {mb(whisper.totalBytes) || '~250'}{' '}
+          Mientras tanto se descarga el oído de Medusa: {mb(whisper.loadedBytes)} de {mb(whisper.totalBytes) || '~300'}{' '}
           MB. Solo la primera vez; tu voz se transcribe en tu navegador y nunca sale de tu equipo.
         </p>
       )}

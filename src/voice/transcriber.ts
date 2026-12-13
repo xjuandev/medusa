@@ -1,12 +1,17 @@
+import type { Engine } from './engine.ts'
 import type { FromWorker, ToWorker } from './transcriber.worker.ts'
 
 // Speech to text for the rest of the app. Callers see two calls:
-//   load(onProgress)  downloads Whisper once (~250 MB, then the browser caches it)
-//   transcribe(audio) returns the text of a recording
+//   load(onProgress, onEngine)  downloads Whisper once (~250–300 MB, then the browser
+//                               caches it) and says where it runs: graphics card or processor
+//   transcribe(audio)           returns the text of a recording
 // The worker, its messages and their ids stay hidden in here.
 
+type OnProgress = (loadedBytes: number, totalBytes: number) => void
+type OnEngine = (engine: Engine) => void
+
 export type Transcriber = {
-  load(onProgress?: (loadedBytes: number, totalBytes: number) => void): Promise<void>
+  load(onProgress?: OnProgress, onEngine?: OnEngine): Promise<void>
   transcribe(audio: Float32Array): Promise<string>
 }
 
@@ -15,14 +20,20 @@ export function createTranscriber(): Transcriber {
   const pending = new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>()
   let nextId = 0
   let loading: Promise<void> | undefined
-  let reportProgress: ((loadedBytes: number, totalBytes: number) => void) | undefined
+  let reportProgress: OnProgress | undefined
+  let reportEngine: OnEngine | undefined
+  let engine: Engine | undefined // kept, so a screen that asks later still learns it
 
   function send(message: ToWorker) {
     worker.postMessage(message)
   }
 
-  function load(onProgress?: (loadedBytes: number, totalBytes: number) => void) {
+  function load(onProgress?: OnProgress, onEngine?: OnEngine) {
     if (onProgress) reportProgress = onProgress
+    if (onEngine) {
+      reportEngine = onEngine
+      if (engine) onEngine(engine)
+    }
     loading ??= new Promise<void>((resolve, reject) => {
       function onMessage(event: MessageEvent<FromWorker>) {
         const message = event.data
@@ -50,6 +61,10 @@ export function createTranscriber(): Transcriber {
 
   worker.addEventListener('message', (event: MessageEvent<FromWorker>) => {
     const message = event.data
+    if (message.type === 'engine') {
+      engine = message.engine
+      reportEngine?.(engine)
+    }
     if (message.type === 'result') pending.get(message.id)?.resolve(message.text)
     if (message.type === 'error' && message.id !== undefined) pending.get(message.id)?.reject(new Error(message.message))
     if ((message.type === 'result' || message.type === 'error') && message.id !== undefined) pending.delete(message.id)

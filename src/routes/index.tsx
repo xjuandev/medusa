@@ -66,7 +66,7 @@ function Landing() {
               Tu próxima entrevista ya tiene preguntas. Ensáyalas hoy.
             </h2>
             <p className="max-w-xl text-sm leading-relaxed text-white/50">
-              La primera vez, tu navegador descarga el oído de Medusa (unos 250 MB) para transcribir tu voz sin subirla.
+              La primera vez, tu navegador descarga el oído de Medusa (unos 300 MB) para transcribir tu voz sin subirla.
               Solo pasa una vez. Funciona en Chrome, Edge o Firefox, en una computadora.
             </p>
           </div>
