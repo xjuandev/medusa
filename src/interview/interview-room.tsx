@@ -177,7 +177,7 @@ function Progress({ room, plan, questionCount }: { room: Room; plan: Plan; quest
   const current = room.questionIndex
   const label =
     current === -1
-      ? 'Presentación'
+      ? `Presentación · antes de las ${questionCount} preguntas, no se evalúa`
       : `Pregunta ${current + 1} de ${questionCount} · ${plan.questions[current].topic}${room.isFollowUp ? ' · repregunta' : ''}`
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">

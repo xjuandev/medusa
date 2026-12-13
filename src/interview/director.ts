@@ -27,9 +27,11 @@ const WARM_UP_AGAIN = 'Tell me a little about yourself.'
 // transcribed and judged, so the wait does not feel like silence. Taken in turn.
 export const FILLERS = ['Okay.', 'Alright.', 'I see.', 'Got it.']
 
-// An answer is cut after 2 minutes 30 seconds, and the interview closes after 12 minutes.
+// An answer is cut after 2 minutes 30 seconds. After 12 minutes there are no more
+// follow-ups or repeats, so the interview does not drag on, but every question is
+// still asked: the candidate always gets all of them, and a report on all of them.
 export const MAX_ANSWER_MS = 150_000
-export const MAX_INTERVIEW_MS = 12 * 60_000
+export const FOLLOW_UPS_UNTIL_MS = 12 * 60_000
 
 // Below this many words, a follow-up rarely helps: the candidate likely does not know.
 const SHORT_ANSWER_WORDS = 10
@@ -57,7 +59,7 @@ export type Decision =
 
 // What the model may choose for this turn; sent along with the answer.
 export function allowedActions(turn: Turn) {
-  const timeLeft = turn.elapsedMs < MAX_INTERVIEW_MS
+  const timeLeft = turn.elapsedMs < FOLLOW_UPS_UNTIL_MS
   return {
     followUpAllowed: !turn.followUpUsed && !turn.isFollowUp && timeLeft,
     repeatAllowed: !turn.repeatUsed && !turn.isFollowUp && timeLeft,
@@ -82,7 +84,7 @@ export function decide(turn: Turn, judgment: Judgment): Decision {
   // a follow-up or repeat it was not allowed to make would be a question.
   const say = judgment.action === 'next' ? judgment.say : short ? ENCOURAGE : ACKNOWLEDGE
   const nextIndex = turn.questionIndex + 1
-  if (nextIndex >= turn.questionCount || turn.elapsedMs >= MAX_INTERVIEW_MS) {
+  if (nextIndex >= turn.questionCount) {
     return { next: 'close', say }
   }
   return { next: 'question', index: nextIndex, say }

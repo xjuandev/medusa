@@ -36,12 +36,17 @@ test('drops questions that were not asked', () => {
   assert.equal(accept(question(4, 'No existe.', '')), undefined)
 })
 
-test('only catalog resources, no repeats, at most 3', () => {
-  const accept = reportFilter(5)
-  const ids = ['testing', 'made-up-link', 'testing', 'git', 'docker', 'react']
-  const shown = ids.map((id) => accept({ type: 'resource', id, why: '…' })).filter(Boolean)
-  assert.deepEqual(
-    shown.map((event) => event?.type === 'resource' && event.resource.id),
-    ['testing', 'git', 'docker'],
-  )
+test('one study line per question asked, with at most 3 concepts', () => {
+  const accept = reportFilter(2)
+  const study = (number: number, concepts: string[], query: string): ReportLine => ({ type: 'study', number, concepts, query })
+  assert.deepEqual(accept(study(1, [' Método STAR ', '', 'Resultados con números', 'Uno', 'Dos'], ' método STAR entrevista ')), {
+    type: 'study',
+    index: 0,
+    concepts: ['Método STAR', 'Resultados con números', 'Uno'],
+    query: 'método STAR entrevista',
+  })
+  assert.equal(accept(study(1, ['Otro'], 'otra búsqueda')), undefined, 'a second line for the same question')
+  assert.equal(accept(study(3, ['DynamoDB'], 'dynamodb')), undefined, 'a question that was not asked')
+  assert.equal(accept(study(2, [], 'sin conceptos')), undefined, 'nothing to study')
+  assert.equal(accept(study(2, ['Colas SQS'], '  ')), undefined, 'no search')
 })

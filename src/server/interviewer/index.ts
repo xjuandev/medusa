@@ -5,15 +5,14 @@ import { textAdapter } from './model.ts'
 import { MatchSchema, PLAN_SYSTEM_PROMPT, PlanSchema, QUESTION_COUNT, QuestionSchema, planUserPrompt } from './plan.ts'
 import type { Plan, Question } from './plan.ts'
 import { REPORT_SYSTEM_PROMPT, ReportLineSchema, reportFilter, reportUserPrompt } from './report.ts'
-import type { InterviewResult, QuestionResult, ReportEvent } from './report.ts'
-import type { Resource } from './resources.ts'
+import type { InterviewResult, QuestionResult, ReportEvent, Study } from './report.ts'
 import { TURN_SYSTEM_PROMPT, TurnReplySchema, turnUserPrompt } from './turn.ts'
 import type { Exchange, TurnInput } from './turn.ts'
 
 // Medusa's interviewer: everything that needs an LLM goes through here.
 // Callers never see prompts, schemas, models or providers.
 
-export type { Exchange, InterviewResult, Plan, Question, QuestionResult, ReportEvent, Resource, TurnInput }
+export type { Exchange, InterviewResult, Plan, Question, QuestionResult, ReportEvent, Study, TurnInput }
 
 // What Medusa does after an answer. Rubric points are indices into question.rubric.
 export type Judgment = {

@@ -1,8 +1,9 @@
-import type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
+import type { InterviewResult, QuestionResult, Study } from '#/server/interviewer/index.ts'
 import { Button } from '#/ui/button.tsx'
 import { AiNote, Card, Notice } from '#/ui/layout.tsx'
 import { ReportActions } from './report-actions.tsx'
 import type { Report } from './report-state.ts'
+import { studyLinks } from './study-links.ts'
 import type { ReportState } from './use-report.ts'
 
 // The report on screen. It only paints what it receives: a section that has not
@@ -101,28 +102,17 @@ export function ReportView(props: {
         ))}
       </section>
 
-      {!(status !== 'writing' && report.resources.length === 0) && (
+      {!(status !== 'writing' && report.study.every((item) => !item)) && (
         <Card>
-          <Section title="Para estudiar" pending={writing}>
+          <Section title="Para reforzar" pending={writing && report.study.length < result.questions.length}>
+            <p className="text-sm text-muted">
+              Lo que conviene estudiar para cada pregunta, según lo que le faltó a tu respuesta y lo que pide la oferta.
+            </p>
             <ul className="grid gap-3 sm:grid-cols-2">
-              {report.resources.map(({ resource, why }) => (
-                <li key={resource.id} className="rounded-xl bg-canvas p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <a
-                      href={resource.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-brand underline-offset-4 hover:underline"
-                    >
-                      {resource.title} ↗
-                    </a>
-                    <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-muted">
-                      {resource.language === 'es' ? 'español' : 'inglés'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-ink/75">{why}</p>
-                </li>
-              ))}
+              {result.questions.map((item, index) => {
+                const study = report.study[index]
+                return study && <StudyCard key={index} number={index + 1} topic={item.question.topic} study={study} />
+              })}
             </ul>
           </Section>
         </Card>
@@ -225,6 +215,37 @@ function TranscriptionNote() {
         no cada palabra, y no te penaliza por esos errores.
       </p>
     </Notice>
+  )
+}
+
+// One question's reinforcement: the concepts to learn and two ready-made searches.
+function StudyCard({ number, topic, study }: { number: number; topic: string; study: Study }) {
+  return (
+    <li className="space-y-3 rounded-xl bg-canvas p-4">
+      <p className="text-sm font-semibold text-muted">
+        {number}. {topic}
+      </p>
+      <ul className="flex flex-wrap gap-1.5">
+        {study.concepts.map((concept) => (
+          <li key={concept} className="rounded-full bg-brand/10 px-2.5 py-0.5 text-sm font-medium text-brand">
+            {concept}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {studyLinks(study.query).map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            {link.label} ↗
+          </a>
+        ))}
+      </div>
+    </li>
   )
 }
 

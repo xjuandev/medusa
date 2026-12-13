@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Judgment } from '#/server/interviewer/index.ts'
-import { MAX_INTERVIEW_MS, UNHEARD, allowedActions, askAgain, decide } from './director.ts'
+import { FOLLOW_UPS_UNTIL_MS, UNHEARD, allowedActions, askAgain, decide } from './director.ts'
 import type { Turn } from './director.ts'
 
 const LONG_ANSWER = 'I would design the table around the access patterns and keep the queries simple for Lambda.'
@@ -75,10 +75,15 @@ test('after the last question comes the closing', () => {
   assert.equal(decide(turn({ questionIndex: 4 }), judged('next')).next, 'close')
 })
 
-test('after 12 minutes: no follow-up, straight to the closing', () => {
-  const late = turn({ elapsedMs: MAX_INTERVIEW_MS })
+test('after 12 minutes: no more follow-ups, but every question is still asked', () => {
+  const late = turn({ elapsedMs: FOLLOW_UPS_UNTIL_MS, questionIndex: 1 })
   assert.equal(allowedActions(late).followUpAllowed, false)
-  assert.equal(decide(late, judged('follow_up')).next, 'close')
+  assert.equal(allowedActions(late).repeatAllowed, false)
+  assert.deepEqual(decide(late, judged('follow_up')), { next: 'question', index: 2, say: 'Thank you.' })
+  // Even very late, the last question is followed by the closing, not before.
+  const veryLate = turn({ elapsedMs: 30 * 60_000, questionIndex: 3 })
+  assert.equal(decide(veryLate, judged('next')).next, 'question')
+  assert.equal(decide({ ...veryLate, questionIndex: 4 }, judged('next')).next, 'close')
 })
 
 test('an answer nobody heard gets the same question again, never the next', () => {

@@ -1,197 +1,159 @@
-Welcome to your new TanStack Start app!
+<p align="center">
+  <img src="public/brand/mark-on-light-160.png" width="96" alt="Logo de Medusa Interviews: una cara serena con serpientes por cabello y una boca de barras de voz">
+</p>
 
-# Getting Started
+<h1 align="center">Medusa Interviews</h1>
 
-To run this application:
+<p align="center">
+  <b>Practica entrevistas de trabajo en inglés, en voz alta, con una entrevistadora de IA.</b><br>
+  Tú hablas, Medusa escucha, repregunta como en una entrevista real y al final te entrega un informe en español.
+</p>
+
+<p align="center">
+  🔗 <b>Demo:</b> <i>(enlace pendiente)</i> &nbsp;·&nbsp; 🎥 <b>Video:</b> <i>(enlace pendiente)</i>
+</p>
+
+> **Beta.** Hecho para el reto **"AWS desde Cero"** de Código Facilito (Reto 5: Productividad laboral), del 11 al 14 de diciembre de 2026.
+
+---
+
+## El problema
+
+Muchos desarrolladores de Latinoamérica tienen la experiencia para un trabajo remoto, pero la entrevista en inglés los frena. Leer y escribir en inglés no es lo mismo que **explicar en voz alta**, con nervios, por qué elegiste DynamoDB o cómo resolviste un incidente.
+
+Practicar con una persona cuesta dinero o depende de que alguien tenga tiempo. Practicar con un chat de texto no entrena lo que de verdad pesa: **hablar**.
+
+Medusa Interviews es un simulador de entrevistas **por voz**:
+
+- **Usa tu CV y la oferta real.** Las preguntas son para ese puesto, no genéricas.
+- **Habla y escucha.** La entrevista es en inglés y en voz alta, con repreguntas cuando falta algo.
+- **Te explica en español** qué hiciste bien, qué mejorar y cómo decirlo mejor.
+
+## Cómo funciona
+
+![Recorrido del candidato: prepara, entrevista, informe y guarda](docs/diagrams/journey.svg)
+
+1. **Prepara.** Pegas tu CV y la oferta, o usas el ejemplo. Medusa escribe 5 preguntas para ese puesto y las ves llegar en vivo, solo por tema; la pregunta la escuchas en la entrevista, como en una real.
+2. **Entrevista.** Medusa se presenta, te pide que hables un poco de ti y luego hace las 5 preguntas en voz alta. Respondes hablando. Si te faltó algo, repregunta; si no te escuchó, repite la pregunta.
+3. **Informe.** En español, pregunta por pregunta: qué cubriste de lo que buscaba el entrevistador, qué faltó y una forma más fuerte de decirlo ("Prueba decirlo así"), y "Para reforzar": qué estudiar en cada pregunta, con búsquedas listas en YouTube y Google.
+4. **Guarda** (opcional). Con una cuenta, tus informes quedan guardados. También puedes guardarlos como PDF sin cuenta.
+
+## Arquitectura en AWS
+
+![Arquitectura de Medusa Interviews en AWS](docs/diagrams/architecture.svg)
+
+Hay dos lados:
+
+- **En tu equipo:** la app web y **Whisper**, el modelo que pasa tu voz a texto. Whisper corre dentro del navegador, así que **tu audio nunca sale de tu equipo**: solo viaja el texto.
+- **En AWS:** el servidor en Amplify Hosting y los servicios que usa. El servidor entra a ellos con un **rol IAM de mínimo privilegio**: puede hacer solo lo que la app necesita, en un solo modelo, una sola región y sus propias tablas.
+
+| Servicio | Para qué lo usa Medusa | Por qué este |
+|---|---|---|
+| **AWS Amplify Hosting** | Publica la app (React con TanStack Start) y corre sus funciones de servidor, en dos entornos: `preview` y `production`. | Un solo lugar para la web y la API, con *streaming* real: las preguntas y el informe llegan mientras se escriben. |
+| **Amazon Bedrock** (Claude Haiku 4.5) | Tres trabajos: escribir el plan de 5 preguntas con su rúbrica, juzgar cada respuesta y escribir el informe en español. | Un modelo rápido y barato, al que el servidor entra con su rol IAM, sin llaves guardadas en ningún lado. |
+| **Amazon Polly** | La voz de Medusa: cada pregunta y cada repregunta. | Responde en menos de un segundo y cuesta centavos. La voz de la siguiente pregunta se pide mientras respondes, para que suene sin espera. |
+| **Amazon DynamoDB** | Dos tablas: los informes guardados y las sesiones. | Sin servidor que mantener y casi gratis en reposo. Con TTL, los datos vencidos se borran solos. |
+| **Amazon Cognito** | Registro con email, código de verificación y contraseña. | Las contraseñas las guarda Cognito, nunca Medusa. Sus APIs de registro son públicas, así que el rol del servidor no tiene permisos de Cognito. |
+| **Amazon CloudWatch Logs** | Los registros del servidor. | Para ver errores sin exponerlos al usuario: el usuario solo ve un mensaje genérico. |
+| **AWS IAM** | El rol del servidor, con una política escrita a mano ([`policies/production-runtime.json`](policies/production-runtime.json)). | Mínimo privilegio: un permiso por necesidad, y nada más. |
+| **AWS Budgets** | Alertas de gasto a los 5, 10 y 15 USD. | El reto tiene un tope de 20 USD; las alertas avisan antes de llegar. |
+
+## Un turno de la entrevista
+
+![Secuencia de un turno: tu respuesta, Whisper, el juicio de Bedrock, la decisión del código y la voz de Polly](docs/diagrams/turn.svg)
+
+1. **Mientras hablas**, el navegador corta tu respuesta en trozos de unos 10 segundos, en las pausas, y Whisper transcribe cada trozo enseguida. Por eso, al pulsar "Terminar respuesta" solo falta el último trozo.
+2. **El servidor le pide el juicio a Bedrock:** qué puntos de la rúbrica cubriste y qué sugiere hacer (repreguntar, repetir o seguir).
+3. **El código decide, no el modelo.** El modelo solo sugiere. Un "director" en el navegador aplica las reglas de la entrevista: como máximo una repregunta y una repetición por pregunta, 2:30 por respuesta y, pasados 12 minutos, ninguna repregunta más (pero siempre se hacen las 5 preguntas). Así las reglas se cumplen aunque el modelo se equivoque.
+4. **Polly pone la voz** y Medusa sigue: repregunta o pasa a la siguiente pregunta.
+
+Si no se escuchó nada, Medusa no llama a Bedrock: dice que no te escuchó y repite la misma pregunta.
+
+## Lo que lo hace distinto
+
+- **La voz se procesa en tu equipo.** Whisper small.en corre en un Web Worker con transformers.js. Se descarga una vez (~250–300 MB) y queda en la caché del navegador. Usa la **tarjeta gráfica (WebGPU)** si el navegador la ofrece y el procesador si no.
+
+  Medido con 5 respuestas grabadas con acento colombiano, en trozos de ~10 s:
+
+  | Dónde corre | Un trozo de ~10 s | Palabras distintas a lo dicho (WER) |
+  |---|---|---|
+  | Tarjeta gráfica (WebGPU, q4) | **1,5 s** | 26,1% |
+  | Procesador (WASM, q8) | 6,1 s | 29,6% |
+
+  Con la tarjeta gráfica, Medusa responde unos 2 s después de "Terminar respuesta", con el juicio de Bedrock incluido. Sin ella tarda de 5 a 10 s, y la sala lo explica y dice cómo activar WebGPU.
+- **Elegido con datos.** Antes de escribir la app comparamos 5 modelos de voz a texto con grabaciones reales con acento latino. Ganó Whisper small.en: el mejor equilibrio entre errores y tamaño de descarga.
+- **Limpia lo que Whisper inventa.** Con silencio o ruido, Whisper "escucha" cosas: "Shhh…", "Thank you." o una frase repetida. Medusa descarta el silencio antes de transcribir y limpia esos patrones después.
+- **Es honesta con sus límites.** La sala y el informe dicen que la transcripción puede fallar en ~1 de cada 4 palabras, sobre todo en términos técnicos. El informe evalúa la idea, no cada palabra, y no penaliza esos errores.
+- **Nada de pantallas de carga infinitas.** El plan y el informe llegan en *streaming*: ves cada parte en cuanto se escribe.
+
+## Privacidad y seguridad
+
+- **Tu audio nunca sale de tu equipo.** Solo se envía el texto de tus respuestas.
+- **Sin llaves de AWS en el código ni en el servidor.** En Amplify, el servidor usa su rol IAM. En local, las credenciales temporales vienen de `aws login`.
+- **Mínimo privilegio.** El rol del servidor solo puede:
+  - invocar Claude Haiku 4.5, y solo a través de su perfil de inferencia;
+  - sintetizar voz con Polly en `us-east-2`;
+  - leer y escribir en sus dos tablas de DynamoDB;
+  - escribir sus propios registros.
+- **Sesiones seguras.** El navegador guarda un token aleatorio en una cookie `HttpOnly`; la tabla guarda solo su hash SHA-256. Leer la tabla no permite entrar a ninguna cuenta.
+- **Límites en el servidor.** CV y oferta de 200 a 20.000 y 10.000 caracteres, 600 caracteres por frase de Polly, 2:30 por respuesta y sin repreguntas después de 12 minutos.
+- **Los errores internos no se muestran.** El usuario ve un mensaje genérico; el detalle va a CloudWatch.
+
+## Costo
+
+Una entrevista completa cuesta unos **0,05–0,10 USD**: Bedrock (~21 mil tokens de entrada y 5,5 mil de salida) más Polly (~2.000 caracteres). La voz a texto cuesta 0 USD, porque corre en tu equipo. En reposo, la app cuesta casi nada: no hay servidores encendidos ni bases de datos con cuota fija.
+
+## Correrlo en tu equipo
+
+Necesitas Node.js 24 o más reciente, una cuenta de AWS con acceso a Claude Haiku 4.5 en Bedrock, y el AWS CLI con sesión iniciada (`aws login`).
 
 ```bash
-npm install
+npm ci
+```
+
+```bash
+cp .env.example .env
+```
+
+Llena `.env` con la región, el modelo, el ID del cliente de Cognito y los nombres de las tablas. Ninguno de esos valores es secreto: [`.env.example`](.env.example) explica cada uno. Las credenciales de AWS **no** van ahí.
+
+```bash
 npm run dev
 ```
 
-# Building For Production
+Abre http://localhost:3000. Usa Chrome, Edge o Firefox actualizados, en una computadora con micrófono.
 
-To build this application for production:
+**Para que Whisper use la tarjeta gráfica:** Chrome y Edge la traen activada en Windows y Mac. En Linux, activa "Unsafe WebGPU Support" y "Vulkan" en `chrome://flags`.
 
-```bash
-npm run build
-```
-
-## Styling
-
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-### Removing Tailwind CSS
-
-If you prefer not to use Tailwind CSS:
-
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
-
-
-## Deploy with Nitro
-
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
+### Pruebas
 
 ```bash
-npm run build
-node .output/server/index.mjs
+npm test
 ```
 
-The build output is a self-contained Node server. To deploy, push the `.output/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+Son 59 pruebas de las partes que no necesitan red: el director de la entrevista, el corte y la limpieza del audio, la limpieza de la transcripción, la elección de la tarjeta gráfica o el procesador, y el informe. Los scripts `npm run try:plan`, `try:turn`, `try:report` y `try:accounts` prueban contra AWS real.
 
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
+## El código
 
+| Carpeta | Qué hay |
+|---|---|
+| [`src/routes/`](src/routes) | Las pantallas: landing, preparar, entrevista, informe y "Mis informes". |
+| [`src/interview/`](src/interview) | La sala de entrevista y el **director**, las reglas de la entrevista en funciones puras. |
+| [`src/voice/`](src/voice) | El micrófono, el corte en trozos, Whisper en su Web Worker, la elección de motor y la limpieza de la transcripción. |
+| [`src/server/`](src/server) | Las funciones de servidor: plan, juicio, informe, voz, cuentas e informes guardados. |
+| [`src/server/interviewer/`](src/server/interviewer) | Los prompts y los esquemas de lo que responde Claude. |
+| [`src/report/`](src/report) | El informe en pantalla, armado mientras llega. |
+| [`docs/diagrams/`](docs/diagrams) | Estos diagramas y el script que los genera. |
 
+## Limitaciones conocidas
 
-## Routing
+- **Es una beta:** la IA puede entender mal una palabra o equivocarse al evaluar. Sirve para practicar, no es una evaluación definitiva.
+- La primera vez hay que descargar unos 300 MB. Después, el navegador los guarda.
+- En Linux, Chrome no usa la tarjeta gráfica hasta activar WebGPU; sin ella, cada respuesta tarda de 5 a 10 s.
+- La entrevista es lineal: si el micrófono no capta nada, Medusa repite la pregunta. Todavía no hay un botón para saltarla.
 
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
+## Créditos
 
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- Iconos de servicios: [AWS Architecture Icons](https://aws.amazon.com/architecture/icons/) (versión del 31-07-2026), usados según las indicaciones de AWS para diagramas de arquitectura.
+- Voz a texto: [Whisper](https://github.com/openai/whisper) de OpenAI, en su versión ONNX de [onnx-community](https://huggingface.co/onnx-community/whisper-small.en), con [transformers.js](https://github.com/huggingface/transformers.js).
+- Hecho con ♥ desde Colombia.

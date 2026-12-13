@@ -1,4 +1,4 @@
-import type { ReportEvent, Resource } from '#/server/interviewer/index.ts'
+import type { ReportEvent, Study } from '#/server/interviewer/index.ts'
 
 // The report as the screen sees it while it is being written: each event from
 // the server adds one piece. A pure function, so it is tested without a browser.
@@ -9,11 +9,19 @@ export type Report = {
   improvements: { title: string; detail: string; practice: string }[]
   // By question index; undefined while that question's feedback has not arrived.
   questions: ({ feedback: string; tryThis: string } | undefined)[]
-  resources: { resource: Resource; why: string }[]
+  // What to study for each question, by index; undefined until it arrives.
+  study: (Study | undefined)[]
   done: boolean
 }
 
-export const EMPTY_REPORT: Report = { summary: '', strengths: [], improvements: [], questions: [], resources: [], done: false }
+export const EMPTY_REPORT: Report = {
+  summary: '',
+  strengths: [],
+  improvements: [],
+  questions: [],
+  study: [],
+  done: false,
+}
 
 export function addToReport(report: Report, event: ReportEvent): Report {
   switch (event.type) {
@@ -32,8 +40,11 @@ export function addToReport(report: Report, event: ReportEvent): Report {
       questions[event.index] = { feedback: event.feedback, tryThis: event.tryThis }
       return { ...report, questions }
     }
-    case 'resource':
-      return { ...report, resources: [...report.resources, { resource: event.resource, why: event.why }] }
+    case 'study': {
+      const study = [...report.study]
+      study[event.index] = { concepts: event.concepts, query: event.query }
+      return { ...report, study }
+    }
     case 'done':
       return { ...report, done: true }
   }

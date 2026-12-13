@@ -62,7 +62,11 @@ function SavedReportPage() {
   )
 }
 
-// The stored report uses null for a question without feedback; the screen uses undefined.
+// The stored report uses null for a question without feedback or study; the screen uses undefined.
 function toReport(saved: SavedReport): Report {
-  return { ...saved.report, questions: saved.report.questions.map((item) => item ?? undefined) }
+  return {
+    ...saved.report,
+    questions: saved.report.questions.map((item) => item ?? undefined),
+    study: saved.report.study.map((item) => item ?? undefined),
+  }
 }

@@ -65,6 +65,6 @@ function toSaveable(result: InterviewResult, report: Report) {
     ...report,
     done: true as const,
     questions: Array.from({ length: result.questions.length }, (_, index) => report.questions[index] ?? null),
-    resources: report.resources.map(({ resource, why }) => ({ resource: { id: resource.id }, why })),
+    study: Array.from({ length: result.questions.length }, (_, index) => report.study[index] ?? null),
   }
 }
