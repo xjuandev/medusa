@@ -7,6 +7,9 @@ import appCss from '../styles.css?url'
 import { buttonClass } from '#/ui/button.tsx'
 import { Page, PageTitle } from '#/ui/layout.tsx'
 
+// The public address of the demo (production on Amplify).
+const SITE_URL = 'https://medusa.amplify.app'
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -25,16 +28,21 @@ export const Route = createRootRoute({
         content: 'Practica entrevistas técnicas en inglés, con voz, para una oferta real. El informe llega en español.',
       },
       { name: 'theme-color', content: '#0F172A' },
-      // The preview when the link is shared (WhatsApp, LinkedIn, Slack…).
-      // TODO(step 10): make og:image absolute once the production domain exists; some sites ignore relative ones.
+      // The preview when the link is shared (WhatsApp, LinkedIn, Slack…). Absolute URLs:
+      // many of those sites ignore a relative og:image.
       { property: 'og:type', content: 'website' },
+      { property: 'og:url', content: SITE_URL },
       { property: 'og:title', content: 'Medusa Interviews' },
       {
         property: 'og:description',
         content: 'Practica tu entrevista técnica en inglés, con voz, para una oferta real.',
       },
-      { property: 'og:image', content: '/brand/share.png' },
+      { property: 'og:image', content: `${SITE_URL}/brand/share.png` },
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+      { property: 'og:image:alt', content: 'Medusa Interviews: practica tu entrevista técnica en inglés, con voz.' },
       { name: 'twitter:card', content: 'summary_large_image' },
+      { name: 'twitter:image', content: `${SITE_URL}/brand/share.png` },
     ],
     // Brand assets: built by scripts/brand/make-assets.py into public/brand/.
     links: [
