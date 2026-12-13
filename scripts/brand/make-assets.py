@@ -11,22 +11,28 @@ accents on navy, with a sound-wave emblem in the face. This script:
 3. Unmixes every pixel into navy + white + indigo. The share of white and
    indigo is the pixel's opacity, so the background becomes transparent with
    smooth edges and the snakes can be recolored for light or dark backgrounds.
-4. Writes the logos, the favicon, the app icons for iOS and Android, and the
-   image shown when the link is shared (with the app's own font, from npm).
+4. Writes the logos, the favicons (a vector SVG traced from the mark, and an
+   .ico for older browsers), the app icons for iOS and Android, and the image
+   shown when the link is shared (with the app's own font, from npm).
 """
 
 import io
 import json
 import struct
+import sys
 from collections import deque
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from outline import path_data, trace
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'public/assets/logo.jpeg'
 OUT = ROOT / 'public/brand'
+# Browsers and crawlers ask for /favicon.ico on their own, so it lives at the root.
+FAVICON_ICO = ROOT / 'public/favicon.ico'
 FONT = ROOT / 'node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2'
 
 SLATE_DARK = (15, 23, 42)  # #0F172A
@@ -174,6 +180,23 @@ def write_ico(path: Path, images: list) -> None:
     path.write_bytes(header + entries + data)
 
 
+def favicon_svg(mark_alpha: Image.Image, accents_alpha: Image.Image) -> str:
+    """The mark as vectors on the brand's dark rounded square: snakes in white, accents in indigo."""
+    size, share = mark_alpha.width, 0.92
+    margin = size * (1 - share) / 2
+    snakes = path_data(trace(np.asarray(mark_alpha) / 255))
+    accents = path_data(trace(np.asarray(accents_alpha) / 255))
+    hex_of = lambda rgb: '#%02X%02X%02X' % rgb
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}">'
+        f'<rect width="{size}" height="{size}" rx="{size * 0.2:g}" fill="{hex_of(SLATE_DARK)}"/>'
+        f'<g transform="translate({margin:g} {margin:g}) scale({share})" fill-rule="evenodd">'
+        f'<path fill="{hex_of(WHITE)}" d="{snakes}"/>'
+        f'<path fill="{hex_of(INDIGO_ELECTRIC)}" d="{accents}"/>'
+        '</g></svg>\n'
+    )
+
+
 def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
     """Plus Jakarta Sans at a weight of its variable axis (200 to 800)."""
     loaded = ImageFont.truetype(str(FONT), size)
@@ -231,13 +254,19 @@ def main():
     FACE_JSON.parent.mkdir(parents=True, exist_ok=True)
     FACE_JSON.write_text(json.dumps({'size': 512, 'bars': bars}, indent=2) + '\n')
 
-    # Favicon: the mark on the brand's dark square. At 16 px the outer snakes are noise,
+    # Favicon, vector: traced from the mark's own shapes (snakes and eyes, then the indigo
+    # accents and mouth on top), so it is sharp on any screen and weighs a few KB.
+    no_white = np.zeros_like(white_share)
+    mark_alpha = crop(paint(white_share, indigo_share, WHITE, WHITE)).resize((512, 512), Image.LANCZOS).getchannel('A')
+    accents_alpha = crop(paint(no_white, indigo_share, WHITE, WHITE)).resize((512, 512), Image.LANCZOS).getchannel('A')
+    (OUT / 'favicon.svg').write_text(favicon_svg(mark_alpha, accents_alpha))
+
+    # Favicon, .ico for browsers without SVG favicons. At 16 px the outer snakes are noise,
     # so that size zooms in on the face (dark face, indigo mouth, framed by the hair).
     favicon = on_background(on_dark, 256, SLATE_DARK, 0.96)
     face_only = on_background(zoom_on_face(on_dark, 0.72), 256, SLATE_DARK, 1.0)
     sizes = [face_only.resize((16, 16), Image.LANCZOS)] + [favicon.resize((n, n), Image.LANCZOS) for n in (32, 48)]
-    write_ico(OUT / 'favicon.ico', sizes)
-    favicon.resize((32, 32), Image.LANCZOS).save(OUT / 'favicon-32.png', optimize=True)
+    write_ico(FAVICON_ICO, sizes)
 
     # iOS: full square (iOS rounds the corners itself), 15% margin on each side.
     on_background(on_dark, 180, SLATE_DARK, 0.70).save(OUT / 'apple-touch-icon.png', optimize=True)
@@ -248,9 +277,10 @@ def main():
 
     share_image(on_dark).save(OUT / 'share.png', optimize=True)
 
-    for path in sorted(OUT.iterdir()):
-        print(f'{path.name:24} {path.stat().st_size // 1024:>4} KB')
+    for path in [*sorted(OUT.iterdir()), FAVICON_ICO]:
+        print(f'{path.name:24} {path.stat().st_size / 1024:>6.1f} KB')
 
 
 if __name__ == '__main__':
+    sys.setrecursionlimit(10_000)  # outline.py simplifies outlines recursively
     main()

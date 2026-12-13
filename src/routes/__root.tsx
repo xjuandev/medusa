@@ -39,7 +39,10 @@ export const Route = createRootRoute({
     // Brand assets: built by scripts/brand/make-assets.py into public/brand/.
     links: [
       { rel: 'stylesheet', href: appCss },
-      { rel: 'icon', href: '/brand/favicon.ico', sizes: '16x16 32x32 48x48' },
+      // The SVG for browsers that take one (sharp at any size); the .ico for the rest.
+      // sizes="32x32" (not "any") on the .ico keeps Chrome from picking it over the SVG.
+      { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+      { rel: 'icon', href: '/brand/favicon.svg', type: 'image/svg+xml' },
       { rel: 'apple-touch-icon', href: '/brand/apple-touch-icon.png' },
       { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
