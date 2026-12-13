@@ -65,9 +65,13 @@ export function InterviewRoom(props: {
         </div>
         <EngineNote engine={engine} />
         {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
-        <Button size="lg" onClick={start}>
-          Empezar entrevista
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          {/* Without Whisper, Medusa could ask but not hear: the first answer would just wait. */}
+          <Button size="lg" onClick={start} disabled={whisper.status !== 'ready'} aria-describedby="whisper-gate">
+            Empezar entrevista
+          </Button>
+          <WhisperGate whisper={whisper} />
+        </div>
       </div>
     )
   }
@@ -260,6 +264,29 @@ function EngineNote({ engine }: { engine?: Engine }) {
         activa "Unsafe WebGPU Support" y "Vulkan", y reinicia el navegador.
       </p>
     </Notice>
+  )
+}
+
+// Next to the disabled "Empezar entrevista": why it waits and how far the download is.
+// Only the first time; afterwards Whisper comes from the browser's cache in a moment.
+function WhisperGate({ whisper }: { whisper: WhisperDownload }) {
+  if (whisper.status === 'ready' || whisper.status === 'failed') return null
+  const loaded = whisper.status === 'downloading' ? whisper.loadedBytes : 0
+  const total = whisper.status === 'downloading' ? whisper.totalBytes : 0
+  const percent = total ? Math.min(100, Math.round((loaded / total) * 100)) : 0
+  return (
+    <div id="whisper-gate" className="min-w-60 flex-1 space-y-2" role="status">
+      <p className="text-sm text-muted">
+        Se habilita cuando termine de descargarse el oído de Medusa, que pasa tu voz a texto
+        {total ? `: ${mb(loaded)} de ${mb(total)} MB.` : '…'} Solo la primera vez.
+      </p>
+      <div className="h-1.5 max-w-sm overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
+        <div
+          className={`h-full rounded-full bg-brand transition-[width] ${total ? '' : 'w-1/4 animate-pulse'}`}
+          style={total ? { width: `${percent}%` } : undefined}
+        />
+      </div>
+    </div>
   )
 }
 
