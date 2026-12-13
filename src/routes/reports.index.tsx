@@ -89,16 +89,13 @@ function ReportRow(props: { item: SavedReportSummary; onDelete: () => Promise<vo
   const [deleting, setDeleting] = useState(false)
 
   return (
-    <li className="space-y-3 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-ink/5">
+    <li className="space-y-3 rounded-2xl bg-surface p-5 shadow-soft">
       <p className="text-sm text-muted">
         {new Date(item.createdAt).toLocaleString('es', { dateStyle: 'long', timeStyle: 'short' })}
       </p>
       <div className="flex flex-wrap gap-1.5">
         {item.topics.map((topic) => (
-          <span
-            key={topic}
-            className="rounded-full bg-brand/5 px-2.5 py-0.5 text-xs font-medium text-brand ring-1 ring-brand/15"
-          >
+          <span key={topic} className="rounded-full bg-brand/5 px-2.5 py-0.5 text-xs font-medium text-brand">
             {topic}
           </span>
         ))}

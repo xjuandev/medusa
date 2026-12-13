@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Judgment } from '#/server/interviewer/index.ts'
-import { MAX_INTERVIEW_MS, allowedActions, decide } from './director.ts'
+import { MAX_INTERVIEW_MS, UNHEARD, allowedActions, decide, unheard } from './director.ts'
 import type { Turn } from './director.ts'
 
 const LONG_ANSWER = 'I would design the table around the access patterns and keep the queries simple for Lambda.'
@@ -79,4 +79,11 @@ test('after 12 minutes: no follow-up, straight to the closing', () => {
   const late = turn({ elapsedMs: MAX_INTERVIEW_MS })
   assert.equal(allowedActions(late).followUpAllowed, false)
   assert.equal(decide(late, judged('follow_up')).next, 'close')
+})
+
+test('an answer nobody heard moves on, and says why', () => {
+  const judgment = unheard(3)
+  assert.deepEqual(judgment.missing, [0, 1, 2])
+  assert.deepEqual(decide(turn({ answer: '' }), judgment), { next: 'question', index: 2, say: UNHEARD })
+  assert.deepEqual(decide(turn({ answer: '', questionIndex: 4 }), judgment), { next: 'close', say: UNHEARD })
 })

@@ -33,7 +33,7 @@ export function ReportActions(props: { result: InterviewResult; report: Report; 
         </Button>
       </div>
       {!saved && (
-        <div className="space-y-3 border-t border-ink/10 pt-4">
+        <div className="space-y-3 pt-2">
           <SaveToAccount result={result} report={report} />
           <p className="text-sm text-muted">
             Al repetir se reemplaza este informe. Si quieres conservarlo, guárdalo en tu cuenta o como PDF.

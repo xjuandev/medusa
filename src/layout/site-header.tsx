@@ -8,8 +8,8 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b backdrop-blur print:hidden ${
-        onLanding ? 'border-white/10 bg-ink/80 text-white' : 'border-ink/10 bg-surface/80'
+      className={`sticky top-0 z-40 backdrop-blur print:hidden ${
+        onLanding ? 'bg-ink/80 text-white' : 'bg-surface/80 shadow-sm shadow-ink/5'
       }`}
     >
       <div
@@ -20,6 +20,13 @@ export function SiteHeader() {
           <img src={`/brand/mark-on-${onLanding ? 'dark' : 'light'}-160.png`} alt="" width={40} height={40} />
           <span className="text-lg font-bold tracking-tight whitespace-nowrap">
             Medusa <span className={`font-semibold ${onLanding ? 'text-indigo-300' : 'text-brand'}`}>Interviews</span>
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase ${
+              onLanding ? 'bg-white/10 text-indigo-200' : 'bg-brand/10 text-brand'
+            }`}
+          >
+            Beta
           </span>
         </Link>
 

@@ -2,7 +2,8 @@ import { env, pipeline } from '@huggingface/transformers'
 import type { AutomaticSpeechRecognitionPipeline, ProgressInfo } from '@huggingface/transformers'
 import ortMjsUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url'
 import ortWasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
-import { normalizeVolume, splitAtSilences } from './audio.ts'
+import { SAMPLE_RATE, isSilent, maxTokensFor, normalizeVolume, splitAtSilences } from './audio.ts'
+import { cleanTranscript } from './transcript.ts'
 
 // Speech to text, off the main thread: Whisper small.en (q8) with transformers.js.
 // The model won the accent test (23.8% WER, ~250 MB). Running it here keeps the
@@ -68,14 +69,19 @@ function loadWhisper() {
   return whisper
 }
 
+// With no voice, Whisper still writes something ("Shhh… shhh…", "Thank you.") and
+// can loop until it runs out of tokens, which kept candidates waiting for nothing.
+// So a silent piece never reaches it, each piece may write only so much, and what
+// comes back is cleaned of the sounds it is known to invent.
 async function transcribe(audio: Float32Array) {
   const model = await loadWhisper()
   const texts: string[] = []
-  for (const piece of splitAtSilences(normalizeVolume(audio))) {
-    const output = await model(piece)
+  for (const piece of splitAtSilences(audio)) {
+    if (isSilent(piece)) continue
+    const output = await model(normalizeVolume(piece), { max_new_tokens: maxTokensFor(piece.length / SAMPLE_RATE) })
     texts.push((Array.isArray(output) ? output[0] : output).text.trim())
   }
-  return texts.join(' ')
+  return cleanTranscript(texts.join(' '))
 }
 
 function post(message: FromWorker) {

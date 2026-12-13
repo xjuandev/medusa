@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { findCut, findPause, splitAtSilences } from './audio.ts'
+import { findCut, findPause, isSilent, maxTokensFor, splitAtSilences } from './audio.ts'
 
 // "Speech" (a 200 Hz tone) with a half-second pause at `pauseAt` seconds.
 function speechWithPause(seconds: number, pauseAt: number, sampleRate: number) {
@@ -46,4 +46,31 @@ test('finds the first pause after the minimum, not an earlier one', () => {
 
 test('no pause after the minimum yet: -1', () => {
   assert.equal(findPause(speechWithPause(12, 3, 16_000), 8), -1)
+})
+
+test('silence and faint room noise are silent; a voice, even a quiet one, is not', () => {
+  const rate = 16_000
+  const noise = (amplitude: number) =>
+    Float32Array.from({ length: 3 * rate }, () => (Math.random() * 2 - 1) * amplitude)
+  assert.equal(isSilent(new Float32Array(3 * rate)), true)
+  assert.equal(isSilent(noise(0.002)), true) // about −57 dB
+  assert.equal(isSilent(speechWithPause(3, 1, rate)), false) // −9 dB
+  const quietVoice = speechWithPause(3, 1, rate).map((sample) => sample * 0.03) // about −40 dB
+  assert.equal(isSilent(quietVoice), false)
+})
+
+test('a steady hiss is not a voice, even when loud', () => {
+  const rate = 16_000
+  const hiss = Float32Array.from({ length: 8 * rate }, () => (Math.random() * 2 - 1) * 0.03) // about −35 dB
+  assert.equal(isSilent(hiss), true)
+  // The same hiss with a voice on top, rising and falling with its syllables (4 a second): not silent.
+  const syllables = (i: number) => Math.max(0, Math.sin((2 * Math.PI * 4 * i) / rate))
+  const voice = (i: number) => 0.1 * syllables(i) * Math.sin((2 * Math.PI * 200 * i) / rate)
+  assert.equal(isSilent(hiss.map((sample, i) => sample + voice(i))), false)
+})
+
+test('Whisper may write about twice the tokens fast speech needs, never more than 440', () => {
+  assert.equal(maxTokensFor(10), 96)
+  assert.equal(maxTokensFor(0.5), 20)
+  assert.equal(maxTokensFor(120), 440)
 })

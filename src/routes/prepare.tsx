@@ -9,7 +9,7 @@ import { SAMPLE_CV, SAMPLE_OFFER } from '#/samples/index.ts'
 import { INPUT_LIMITS } from '#/server/generate-plan.ts'
 import { QUESTION_COUNT } from '#/server/interviewer/plan.ts'
 import { Button } from '#/ui/button.tsx'
-import { Card, Notice, Page, PageTitle } from '#/ui/layout.tsx'
+import { AiNote, Card, Notice, Page, PageTitle } from '#/ui/layout.tsx'
 import { missingFeatures } from '#/voice/browser-support.ts'
 
 export const Route = createFileRoute('/prepare')({ component: Prepare })
@@ -115,7 +115,7 @@ function TextBox(props: {
     <label className="flex flex-col gap-2">
       <span className="font-semibold">{props.label}</span>
       <textarea
-        className="h-72 resize-y rounded-xl bg-canvas p-3 text-sm leading-relaxed ring-1 ring-ink/10 outline-none transition placeholder:text-muted focus:bg-surface focus:ring-2 focus:ring-brand-electric"
+        className="h-72 resize-y rounded-xl bg-canvas p-3 text-sm leading-relaxed outline-none transition placeholder:text-muted focus:bg-surface focus:ring-2 focus:ring-brand-electric"
         placeholder={props.placeholder}
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
@@ -159,9 +159,7 @@ function PlanProgress(props: {
           return (
             <li
               key={index}
-              className={`flex items-center gap-3 rounded-xl p-3 ring-1 transition ${
-                topic ? 'bg-brand/5 ring-brand/20' : 'ring-ink/10'
-              }`}
+              className={`flex items-center gap-3 rounded-xl p-3 transition ${topic ? 'bg-brand/5' : 'bg-canvas'}`}
             >
               <span
                 className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
@@ -192,6 +190,9 @@ function PlanProgress(props: {
         </div>
       )}
       {state.status === 'failed' && <Notice tone="error">No pudimos preparar las preguntas. Intenta de nuevo.</Notice>}
+      <AiNote>
+        Las preguntas las escribe una IA a partir de tu CV y la oferta. Puede que alguna no encaje del todo.
+      </AiNote>
     </Card>
   )
 }

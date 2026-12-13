@@ -14,6 +14,9 @@
   --color-surface: #ffffff; /* cards and panels */
   --color-muted: #78716c; /* secondary text */
   --color-success: #10b981; /* a finished answer, a covered point */
+
+  /* Cards float on a soft shadow instead of a border. */
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.07);
 }
 
 * {

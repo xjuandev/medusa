@@ -5,7 +5,17 @@ import { startListening } from '#/voice/listener.ts'
 import type { Listening } from '#/voice/listener.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Speech } from '#/voice/speaker.ts'
-import { AFTER_WARM_UP, CLOSING, FILLERS, INTRO, MAX_ANSWER_MS, allowedActions, decide } from './director.ts'
+import {
+  AFTER_WARM_UP,
+  CLOSING,
+  FILLERS,
+  INTRO,
+  MAX_ANSWER_MS,
+  UNHEARD,
+  allowedActions,
+  decide,
+  unheard,
+} from './director.ts'
 import type { Decision, Turn } from './director.ts'
 import type { InterviewResult, QuestionResult } from './session.ts'
 
@@ -27,14 +37,22 @@ export type Room = {
   questionIndex: number // -1 during the warm-up
   asked: string // what Medusa asked last: the question, a follow-up or a rephrasing
   isFollowUp: boolean
-  lastAnswer: string // what Whisper heard last
+  // What Whisper heard in the last answer ('' if nothing) and the question it answered
+  // (-1: the warm-up). null before the first answer.
+  lastAnswer: { text: string; questionIndex: number } | null
   listeningSince?: number // when the current answer started, for the timer
   error?: string
 }
 
 export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult) => void) {
   const questions = plan.questions
-  const [room, setRoom] = useState<Room>({ phase: 'ready', questionIndex: -1, asked: INTRO, isFollowUp: false, lastAnswer: '' })
+  const [room, setRoom] = useState<Room>({
+    phase: 'ready',
+    questionIndex: -1,
+    asked: INTRO,
+    isFollowUp: false,
+    lastAnswer: null,
+  })
   const [level, setLevel] = useState(-60)
 
   // Where the interview is. A ref, not state: the steps below are async and must
@@ -50,7 +68,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     startedAt: 0,
     unfinished: null as Listening | null, // recorded, not fully transcribed yet
     unjudgedAnswer: null as string | null, // transcribed, not judged yet
-    lastAnswer: '',
+    lastAnswer: null as Room['lastAnswer'],
   })
   const listening = useRef<Listening | null>(null)
   const answerTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -62,7 +80,8 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
 
   // Ask Polly early for what Medusa says first, so the interview starts without a wait.
   useEffect(() => {
-    for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, ...FILLERS]) speech(text).catch(() => {})
+    for (const text of [INTRO, AFTER_WARM_UP, questions[0].question, CLOSING, UNHEARD, ...FILLERS])
+      speech(text).catch(() => {})
     return () => {
       // Leaving the page: microphone off, Medusa quiet.
       clearTimeout(answerTimer.current)
@@ -190,7 +209,7 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     if (f.unfinished) {
       f.unjudgedAnswer = await f.unfinished.finish()
       f.unfinished = null
-      f.lastAnswer = f.unjudgedAnswer
+      f.lastAnswer = { text: f.unjudgedAnswer, questionIndex: f.questionIndex }
     }
     const answer = f.unjudgedAnswer ?? ''
 
@@ -211,7 +230,10 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
       answer,
       elapsedMs: Date.now() - f.startedAt,
     }
-    const judgment = await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
+    // Nothing heard: no model call, and no follow-up or repeat of the same question.
+    const judgment = answer
+      ? await judgeAnswer({ data: { question, exchanges, ...allowedActions(turn) } })
+      : unheard(question.rubric.length)
     f.unjudgedAnswer = null
     const decision = decide(turn, judgment)
 

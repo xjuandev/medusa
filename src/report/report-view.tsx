@@ -1,6 +1,6 @@
 import type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
 import { Button } from '#/ui/button.tsx'
-import { Card, Notice } from '#/ui/layout.tsx'
+import { AiNote, Card, Notice } from '#/ui/layout.tsx'
 import { ReportActions } from './report-actions.tsx'
 import type { Report } from './report-state.ts'
 import type { ReportState } from './use-report.ts'
@@ -27,6 +27,10 @@ export function ReportView(props: {
             Respondiste {result.questions.length} de {result.plan.questions.length} preguntas
           </Pill>
         </div>
+        <AiNote>
+          Este informe lo escribe una IA y puede equivocarse. Tómalo como una guía para practicar, no como una
+          evaluación definitiva.
+        </AiNote>
       </header>
 
       {status === 'failed' && (
@@ -38,7 +42,7 @@ export function ReportView(props: {
         </div>
       )}
 
-      <Card className="border-l-4 border-brand">
+      <Card tone="brand">
         <Section title="Resumen" pending={writing && !report.summary}>
           <p className="text-lg leading-relaxed text-pretty">{report.summary}</p>
         </Section>
@@ -101,7 +105,7 @@ export function ReportView(props: {
           <Section title="Para estudiar" pending={writing}>
             <ul className="grid gap-3 sm:grid-cols-2">
               {report.resources.map(({ resource, why }) => (
-                <li key={resource.id} className="rounded-xl p-4 ring-1 ring-ink/10">
+                <li key={resource.id} className="rounded-xl bg-canvas p-4">
                   <div className="flex items-start justify-between gap-2">
                     <a
                       href={resource.url}
@@ -166,7 +170,7 @@ function QuestionCard(props: {
             <li key={rubricIndex} className="flex gap-2">
               <span
                 className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded text-[10px] font-bold ${
-                  covered ? 'bg-success text-white' : 'ring-1 ring-ink/25'
+                  covered ? 'bg-success text-white' : 'bg-ink/10'
                 }`}
                 aria-label={covered ? 'cubierto' : 'no cubierto'}
               >
@@ -181,7 +185,7 @@ function QuestionCard(props: {
       {feedback ? <p className="leading-relaxed">{feedback.feedback}</p> : writing && <Writing />}
 
       {feedback?.tryThis && (
-        <div className="rounded-xl bg-brand/5 p-4 ring-1 ring-brand/15">
+        <div className="rounded-xl bg-brand/5 p-4">
           <p className="text-sm font-semibold text-brand">Prueba decirlo así</p>
           <p className="mt-1 italic" lang="en">
             {feedback.tryThis}
@@ -191,7 +195,7 @@ function QuestionCard(props: {
 
       <details className="group text-sm">
         <summary className="cursor-pointer font-medium text-muted hover:text-ink">Lo que respondiste</summary>
-        <div className="mt-3 space-y-3 border-l-2 border-ink/10 pl-4">
+        <div className="mt-3 space-y-3 rounded-xl bg-canvas p-4">
           {item.exchanges.map((exchange, turn) => (
             <div key={turn} className="space-y-1">
               {turn > 0 && <p className="font-medium italic">{exchange.question}</p>}
@@ -207,7 +211,7 @@ function QuestionCard(props: {
 }
 
 function Pill({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-surface px-3 py-1 text-muted ring-1 ring-ink/10">{children}</span>
+  return <span className="rounded-full bg-ink/5 px-3 py-1 text-muted">{children}</span>
 }
 
 function Mark({ tone, children }: { tone: 'success' | 'brand'; children: React.ReactNode }) {

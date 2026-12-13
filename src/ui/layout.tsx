@@ -17,17 +17,32 @@ export function PageTitle({ title, subtitle }: { title: ReactNode; subtitle?: Re
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-ink/5 ${className}`}>{children}</div>
+// No borders anywhere: a card floats on a soft shadow; a "brand" card is flat indigo-tinted.
+export function Card(props: { children: ReactNode; className?: string; tone?: 'plain' | 'brand' }) {
+  const look = props.tone === 'brand' ? 'bg-brand/[0.06]' : 'bg-surface shadow-soft'
+  return <div className={`rounded-2xl p-6 ${look} ${props.className ?? ''}`}>{props.children}</div>
 }
 
 const TONES = {
-  error: 'bg-red-50 text-red-800 ring-red-200',
-  warning: 'bg-amber-50 text-amber-900 ring-amber-200',
-  success: 'bg-emerald-50 text-emerald-900 ring-emerald-200',
-  info: 'bg-brand/5 text-ink ring-brand/15',
+  error: 'bg-red-50 text-red-800',
+  warning: 'bg-amber-50 text-amber-900',
+  success: 'bg-emerald-50 text-emerald-900',
+  info: 'bg-brand/5 text-ink',
 }
 
 export function Notice({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) {
-  return <div className={`space-y-3 rounded-xl p-4 text-sm ring-1 ${TONES[tone]}`}>{children}</div>
+  return <div className={`space-y-3 rounded-xl p-4 text-sm ${TONES[tone]}`}>{children}</div>
+}
+
+// Where the model's work shows (questions, transcription, report): a quiet reminder
+// that it can be wrong. Medusa is in beta.
+export function AiNote({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={`flex items-start gap-2 text-xs leading-relaxed text-muted ${className}`}>
+      <span className="mt-px shrink-0 rounded bg-ink/5 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-ink/60">
+        IA
+      </span>
+      <span>{children}</span>
+    </p>
+  )
 }

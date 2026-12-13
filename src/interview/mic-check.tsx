@@ -102,7 +102,7 @@ export function MicCheck({ whisper }: { whisper: WhisperDownload }) {
         />
       </div>
 
-      <blockquote lang="en" className="rounded-xl border-l-4 border-brand bg-brand/5 px-4 py-3 text-lg font-medium">
+      <blockquote lang="en" className="rounded-xl bg-brand/5 px-4 py-3 text-lg font-medium">
         {SENTENCE}
       </blockquote>
 

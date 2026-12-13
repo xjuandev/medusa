@@ -3,7 +3,7 @@ import { TalkingFace } from '#/brand/talking-face.tsx'
 import type { FaceMode } from '#/brand/talking-face.tsx'
 import type { Plan } from '#/server/interviewer/index.ts'
 import { Button } from '#/ui/button.tsx'
-import { Card, Notice, PageTitle } from '#/ui/layout.tsx'
+import { AiNote, Card, Notice, PageTitle } from '#/ui/layout.tsx'
 import { MAX_ANSWER_MS } from './director.ts'
 import { MicCheck } from './mic-check.tsx'
 import type { InterviewResult } from './session.ts'
@@ -47,6 +47,10 @@ export function InterviewRoom(props: {
               <Step number={3}>Cuando termines de hablar, pulsa "Terminar respuesta".</Step>
               <Step number={4}>Al final recibes un informe en español, pregunta por pregunta.</Step>
             </ol>
+            <AiNote>
+              Medusa es una IA en beta: puede entender mal alguna palabra o equivocarse al evaluar. Es para practicar,
+              no una evaluación definitiva.
+            </AiNote>
           </Card>
           <MicCheck whisper={whisper} />
         </div>
@@ -64,20 +68,25 @@ export function InterviewRoom(props: {
 
   return (
     <div className="space-y-4">
-      <section className="space-y-6 rounded-3xl bg-ink p-6 text-white shadow-xl sm:p-10">
+      <section className="space-y-6 rounded-3xl bg-gradient-to-b from-brand/5 to-surface p-6 shadow-soft sm:p-10">
         <Progress room={room} plan={plan} questionCount={questionCount} />
 
-        <div className="flex flex-col items-center gap-4 text-center">
-          <TalkingFace mode={faceMode(room.phase)} dbfs={level} className="w-48 sm:w-60" />
+        <div className="flex flex-col items-center gap-3 text-center">
+          <TalkingFace tone="light" mode={faceMode(room.phase)} dbfs={level} className="w-44 sm:w-52" />
           <p className="text-lg font-semibold" aria-live="polite">
             {room.phase === 'speaking' && 'Medusa está hablando…'}
             {room.phase === 'listening' && 'Te escucho'}
             {room.phase === 'thinking' && 'Medusa está pensando…'}
             {room.phase === 'failed' && 'Algo se interrumpió'}
           </p>
-          {room.phase === 'listening' && <AnswerTimer since={room.listeningSince} />}
+          {room.phase === 'listening' && (
+            <>
+              <AnswerTimer since={room.listeningSince} />
+              <p className="text-sm text-muted">Si su boca se mueve cuando hablas, Medusa te está escuchando.</p>
+            </>
+          )}
           {room.phase === 'thinking' && whisper.status === 'downloading' && (
-            <p className="text-sm text-white/60">
+            <p className="text-sm text-muted">
               Preparando su oído: {mb(whisper.loadedBytes)} de {mb(whisper.totalBytes)} MB
             </p>
           )}
@@ -86,27 +95,23 @@ export function InterviewRoom(props: {
         {(room.phase === 'speaking' || room.phase === 'listening') && (
           <div className="mx-auto max-w-xl text-center">
             {showText ? (
-              <p className="rounded-xl bg-white/10 p-4 text-lg italic" lang="en">
+              <p className="rounded-2xl bg-surface p-4 text-lg italic shadow-soft" lang="en">
                 {room.asked}
               </p>
             ) : (
-              <button
-                type="button"
-                className="text-sm text-white/60 underline-offset-4 hover:text-white hover:underline"
-                onClick={() => setShowText(true)}
-              >
+              <Button variant="ghost" onClick={() => setShowText(true)}>
                 Mostrar el texto de la pregunta
-              </button>
+              </Button>
             )}
           </div>
         )}
 
         {room.phase === 'listening' && (
           <div className="flex flex-wrap justify-center gap-3">
-            <Button variant="inverse" size="lg" onClick={finishAnswer}>
+            <Button size="lg" onClick={finishAnswer}>
               Terminar respuesta
             </Button>
-            <Button variant="outline-inverse" size="lg" onClick={repeatQuestion}>
+            <Button variant="secondary" size="lg" onClick={repeatQuestion}>
               Repetir la pregunta
             </Button>
           </div>
@@ -114,21 +119,46 @@ export function InterviewRoom(props: {
 
         {room.phase === 'failed' && (
           <div className="flex flex-col items-center gap-4 text-center">
-            <p className="max-w-md text-white/80">{room.error}</p>
-            <Button variant="inverse" onClick={retry}>
-              Volver a intentar
-            </Button>
+            <p className="max-w-md text-ink/70">{room.error}</p>
+            <Button onClick={retry}>Volver a intentar</Button>
           </div>
         )}
       </section>
 
       {whisper.status === 'failed' && <DownloadFailed onRetry={onRetryDownload} />}
-      {room.lastAnswer && room.phase !== 'listening' && (
-        <p className="px-2 text-sm text-muted">
-          Medusa escuchó: <span className="italic">"{room.lastAnswer}"</span>
-        </p>
-      )}
+      {room.lastAnswer && room.phase !== 'listening' && <LastAnswer answer={room.lastAnswer} plan={plan} />}
     </div>
+  )
+}
+
+// What Medusa understood of the last answer, and which question it answered.
+// Nothing understood: say so plainly, with what to check.
+function LastAnswer({ answer, plan }: { answer: NonNullable<Room['lastAnswer']>; plan: Plan }) {
+  const to =
+    answer.questionIndex === -1
+      ? 'tu presentación'
+      : `la pregunta ${answer.questionIndex + 1} (${plan.questions[answer.questionIndex].topic})`
+  if (!answer.text) {
+    return (
+      <Notice tone="warning">
+        <p className="font-semibold">No escuchamos tu respuesta a {to}.</p>
+        <p>
+          Revisa que tu micrófono esté encendido y sin silenciar, y habla cerca de él. Medusa siguió con la entrevista.
+        </p>
+      </Notice>
+    )
+  }
+  return (
+    <Card className="space-y-2">
+      <p className="text-sm font-semibold">Tu respuesta a {to}, como la entendió Medusa:</p>
+      <p className="leading-relaxed text-ink/80 italic" lang="en">
+        "{answer.text}"
+      </p>
+      <AiNote>
+        La voz se pasa a texto automáticamente y puede fallar en algunas palabras. Medusa evalúa la idea, no cada
+        palabra.
+      </AiNote>
+    </Card>
   )
 }
 
@@ -146,13 +176,13 @@ function Progress({ room, plan, questionCount }: { room: Room; plan: Plan; quest
       : `Pregunta ${current + 1} de ${questionCount} · ${plan.questions[current].topic}${room.isFollowUp ? ' · repregunta' : ''}`
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm font-medium text-white/70">{label}</p>
+      <p className="text-sm font-medium text-muted">{label}</p>
       <div className="flex gap-1.5" aria-hidden="true">
         {Array.from({ length: questionCount }, (_, index) => (
           <span
             key={index}
             className={`h-1.5 w-6 rounded-full ${
-              index < current ? 'bg-success' : index === current ? 'bg-brand-electric' : 'bg-white/15'
+              index < current ? 'bg-success' : index === current ? 'bg-brand' : 'bg-ink/10'
             }`}
           />
         ))}
@@ -181,7 +211,7 @@ function AnswerTimer({ since }: { since?: number }) {
   }, [])
   if (!since) return null
   return (
-    <span className="rounded-full bg-white/10 px-3 py-1 text-sm tabular-nums text-white/80">
+    <span className="rounded-full bg-surface px-3 py-1 text-sm text-ink/70 tabular-nums shadow-soft">
       {minutes(Math.max(0, now - since))} / {minutes(MAX_ANSWER_MS)}
     </span>
   )

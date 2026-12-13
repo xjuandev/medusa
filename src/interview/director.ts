@@ -18,6 +18,9 @@ export const AFTER_WARM_UP = "Thanks for sharing. Let's begin."
 export const CLOSING =
   "That's all the questions I have. Thank you for your time today. Your report will be ready in a moment."
 
+// Nothing reached Whisper (silence, a muted microphone): Medusa says so and moves on.
+export const UNHEARD = "I couldn't hear an answer, so let's move on."
+
 // Said the moment the candidate finishes, while the last piece of the answer is
 // transcribed and judged, so the wait does not feel like silence. Taken in turn.
 export const FILLERS = ['Okay.', 'Alright.', 'I see.', 'Got it.']
@@ -81,6 +84,17 @@ export function decide(turn: Turn, judgment: Judgment): Decision {
     return { next: 'close', say }
   }
   return { next: 'question', index: nextIndex, say }
+}
+
+// The judgment for an answer nobody heard, without asking the model: nothing covered,
+// and "next", so the same question is never asked again for an empty answer.
+export function unheard(rubricLength: number): Judgment {
+  return {
+    covered: [],
+    missing: Array.from({ length: rubricLength }, (_, index) => index),
+    action: 'next',
+    say: UNHEARD,
+  }
 }
 
 export function wordCount(text: string) {

@@ -2,6 +2,8 @@
 // so they run the same in the worker and in tests.
 // Both come from the accent test (docs/bitacora.md § 7).
 
+import { judgeLevels } from './mic-check.ts'
+
 export const SAMPLE_RATE = 16_000 // what Whisper expects: mono, 16 kHz
 
 // Recordings came in quiet (−39 dB on average). Raising the peak to 0.95
@@ -77,4 +79,35 @@ function smoothedEnergy(audio: Float32Array, sampleRate: number) {
     return sum / count
   })
   return { frame, energy }
+}
+
+// No voice in this audio, in 100 ms frames:
+// - too quiet: the speech level (90th percentile, as the microphone test judges it)
+//   stays below −50 dB;
+// - or a steady hiss: a voice rises and falls between words by 20 dB or more, while
+//   room noise a microphone boosted stays within a few dB.
+// Checked BEFORE normalizeVolume, which would turn that noise into something
+// Whisper reads as words ("So", "Thank you.").
+const STEADY_WITHIN_DB = 6
+
+export function isSilent(audio: Float32Array, sampleRate = SAMPLE_RATE) {
+  const frame = Math.round(sampleRate / 10)
+  const levels: number[] = []
+  for (let start = 0; start + frame <= audio.length; start += frame) {
+    let sum = 0
+    for (let i = start; i < start + frame; i++) sum += audio[i] * audio[i]
+    const rms = Math.sqrt(sum / frame)
+    levels.push(rms > 0 ? 20 * Math.log10(rms) : -100)
+  }
+  if (judgeLevels(levels) === 'silent') return true
+  const sorted = levels.sort((a, b) => a - b)
+  const at = (fraction: number) => sorted[Math.floor(fraction * (sorted.length - 1))]
+  return at(0.9) - at(0.1) < STEADY_WITHIN_DB
+}
+
+// How many tokens Whisper may write for this much audio. Fast speech is about 4
+// tokens a second; past twice that, Whisper is looping ("you you you…") and every
+// extra token only makes the candidate wait.
+export function maxTokensFor(seconds: number) {
+  return Math.min(440, Math.ceil(seconds * 8) + 16)
 }

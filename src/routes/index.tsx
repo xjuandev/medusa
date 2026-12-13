@@ -59,7 +59,7 @@ function Landing() {
       </Band>
 
       <section className="px-6 pb-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 rounded-3xl bg-white/5 p-8 ring-1 ring-white/10 sm:p-12 lg:flex-row lg:items-center">
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 rounded-3xl bg-white/[0.06] p-8 shadow-2xl shadow-black/40 sm:p-12 lg:flex-row lg:items-center">
           <TalkingFace mode="idle" className="w-24 shrink-0" />
           <div className="flex-1 space-y-3">
             <h2 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
@@ -107,6 +107,9 @@ function Hero() {
             <li>✓ Tu voz no sale de tu equipo</li>
             <li>✓ Informe en español</li>
           </ul>
+          <p className="text-xs text-white/40">
+            En beta. Medusa es una IA y puede equivocarse: úsala para practicar, no como una evaluación definitiva.
+          </p>
         </div>
 
         <HeroCard />
@@ -118,7 +121,7 @@ function Hero() {
 // One answer and the tip it gets: the whole product in one card.
 function HeroCard() {
   return (
-    <div className="space-y-4 rounded-2xl bg-white/5 p-5 shadow-2xl ring-1 ring-white/10">
+    <div className="space-y-4 rounded-2xl bg-white/[0.06] p-5 shadow-2xl shadow-black/40">
       <div className="flex items-center gap-3">
         <TalkingFace mode="speaking" className="w-12" />
         <div>
@@ -141,10 +144,7 @@ function HeroCard() {
 
 function Band(props: { id?: string; eyebrow: string; title: string; tinted?: boolean; children: ReactNode }) {
   return (
-    <section
-      id={props.id}
-      className={`scroll-mt-16 border-t border-white/10 px-6 py-24 ${props.tinted ? 'bg-white/[0.03]' : ''}`}
-    >
+    <section id={props.id} className={`scroll-mt-16 px-6 py-24 ${props.tinted ? 'bg-white/[0.03]' : ''}`}>
       <div className="mx-auto max-w-6xl space-y-12">
         <div className="space-y-4">
           <Eyebrow>{props.eyebrow}</Eyebrow>
@@ -167,7 +167,8 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 function Expectation({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="space-y-2 border-t border-white/15 pt-5">
+    <div className="space-y-3">
+      <span className="block h-1 w-8 rounded-full bg-brand-electric" aria-hidden="true" />
       <h3 className="font-semibold">{title}</h3>
       <p className="text-sm leading-relaxed text-white/55">{children}</p>
     </div>
@@ -176,7 +177,7 @@ function Expectation({ title, children }: { title: string; children: ReactNode }
 
 function Audience(props: { label: string; title: string; points: string[]; children: ReactNode }) {
   return (
-    <div className="space-y-4 rounded-2xl bg-white/5 p-8 ring-1 ring-white/10">
+    <div className="space-y-4 rounded-2xl bg-white/[0.06] p-8 shadow-2xl shadow-black/40">
       <p className="text-xs font-semibold tracking-widest text-indigo-300 uppercase">{props.label}</p>
       <h3 className="text-2xl font-bold tracking-tight">{props.title}</h3>
       <p className="leading-relaxed text-white/60">{props.children}</p>
@@ -189,28 +190,32 @@ function Audience(props: { label: string; title: string; points: string[]; child
   )
 }
 
-// How it is built: the AWS services behind each part.
 function Footer() {
   return (
-    <footer className="border-t border-white/10 px-6 py-12 text-sm">
-      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_2fr_auto]">
-        <div className="flex items-center gap-3 self-start">
-          <img src="/brand/mark-on-dark-160.png" alt="" width={32} height={32} />
-          <span className="font-bold">
-            Medusa <span className="font-semibold text-indigo-300">Interviews</span>
-          </span>
-        </div>
-        <div className="space-y-2 text-white/50">
-          <p className="font-semibold text-white/80">Cómo está hecho</p>
-          <p className="leading-relaxed">
-            Amazon Bedrock (Claude Haiku 4.5) escribe las preguntas, decide cuándo repreguntar y redacta el informe.
-            Amazon Polly le da voz a Medusa. Amazon Cognito y Amazon DynamoDB guardan las cuentas y los informes.
-            Whisper transcribe tu voz dentro del navegador.
+    <footer className="bg-black/20 px-6 py-10 text-sm text-white/50">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-3">
+            <img src="/brand/mark-on-dark-160.png" alt="" width={32} height={32} />
+            <span className="font-bold text-white">
+              Medusa <span className="font-semibold text-indigo-300">Interviews</span>
+            </span>
+          </div>
+          <p>
+            Hecho con{' '}
+            <span className="text-rose-400" role="img" aria-label="amor">
+              ♥
+            </span>{' '}
+            desde Colombia
           </p>
+          <a href="#" className="hover:text-white">
+            Volver arriba ↑
+          </a>
         </div>
-        <a href="#" className="self-start text-white/50 hover:text-white">
-          Volver arriba ↑
-        </a>
+        <div className="flex flex-col gap-2 text-xs md:flex-row md:justify-between">
+          <p>© {new Date().getFullYear()} Medusa Interviews. Todos los derechos reservados.</p>
+          <p>Medusa está en beta: la IA puede equivocarse en las preguntas, la transcripción y el informe.</p>
+        </div>
       </div>
     </footer>
   )
