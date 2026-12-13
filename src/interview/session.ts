@@ -58,7 +58,7 @@ export function saveReport(report: Report) {
 
 export function loadReport(): Report | null {
   const report = readJson(REPORT_KEY) as Report | null
-  const looksRight = report?.done === true && Array.isArray(report.questions) && Array.isArray(report.resources)
+  const looksRight = report?.done === true && Array.isArray(report.questions) && Array.isArray(report.study)
   return looksRight ? report : null
 }
 

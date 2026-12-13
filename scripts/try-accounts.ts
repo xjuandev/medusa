@@ -45,10 +45,7 @@ const report = {
   strengths: [{ title: 'Fortaleza', detail: 'Detalle.' }],
   improvements: [{ title: 'Mejora', detail: 'Detalle.', practice: '' }],
   questions: SAMPLE_INTERVIEW.questions.map(() => ({ feedback: 'Comentario.', tryThis: '' })),
-  resources: [
-    { resource: { id: 'testing' }, why: 'Del catálogo.' },
-    { resource: { id: 'made-up' }, why: 'No existe: se descarta.' },
-  ],
+  study: SAMPLE_INTERVIEW.questions.map(() => ({ concepts: ['Método STAR'], query: 'método STAR entrevista' })),
   done: true as const,
 }
 const saved = await timed(() => saveReport(TEST_USER.userId, { result: SAMPLE_INTERVIEW, report }))
@@ -58,10 +55,7 @@ const list = await listReports(TEST_USER.userId)
 check('it shows up in the list', list.some((item) => item.reportId === reportId), `${list.length} report(s)`)
 const read = await getReport(TEST_USER.userId, reportId)
 check('it reads back whole', read?.result.questions.length === SAMPLE_INTERVIEW.questions.length)
-check(
-  'only catalog resources were kept, with the catalog link',
-  read?.report.resources.length === 1 && read.report.resources[0].resource.url.startsWith('https://martinfowler.com'),
-)
+check('what to study comes back for every question', read?.report.study.length === SAMPLE_INTERVIEW.questions.length)
 check('another user cannot read it', (await getReport('someone-else', reportId)) === null)
 await deleteReport(TEST_USER.userId, reportId)
 check('deleting it removes it', (await getReport(TEST_USER.userId, reportId)) === null)

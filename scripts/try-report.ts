@@ -23,8 +23,8 @@ for await (const event of streamReport(SAMPLE_INTERVIEW)) {
     case 'question':
       console.log(`${seconds()} s  P${event.index + 1}  ${event.feedback}\n          try: ${event.tryThis}`)
       break
-    case 'resource':
-      console.log(`${seconds()} s  📚 ${event.resource.title} (${event.resource.url}): ${event.why}`)
+    case 'study':
+      console.log(`${seconds()} s  📚 P${event.index + 1}  ${event.concepts.join(' · ')}\n          buscar: ${event.query}`)
       break
     case 'done':
       console.log(`${seconds()} s  listo`)

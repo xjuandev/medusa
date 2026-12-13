@@ -45,7 +45,7 @@ export function Bracketed({ text }: { text: string }) {
 
 export function TryThis() {
   return (
-    <div className="rounded-xl bg-brand/20 p-4 ring-1 ring-brand-electric/40">
+    <div className="rounded-xl bg-brand/25 p-4">
       <p className="text-xs font-semibold tracking-widest text-indigo-300 uppercase">Prueba decirlo así</p>
       <p className="mt-2 leading-relaxed text-white italic" lang="en">
         <Bracketed text={EXAMPLE.tryThis} />
@@ -57,8 +57,8 @@ export function TryThis() {
 // A window with a title bar, like the reference's code panel.
 export function PanelFrame({ title, step, children }: { title: string; step?: number; children: ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-white/5 shadow-2xl ring-1 ring-white/10">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-xs">
+    <div className="overflow-hidden rounded-2xl bg-white/[0.06] shadow-2xl shadow-black/40">
+      <div className="flex items-center justify-between bg-white/[0.04] px-4 py-3 text-xs">
         <div className="flex items-center gap-3">
           <span className="flex gap-1.5" aria-hidden="true">
             <span className="size-2.5 rounded-full bg-white/15" />
@@ -135,7 +135,7 @@ export function StepPanel({ step }: { step: number }) {
       <ul className="space-y-1.5 text-sm" lang="en">
         {EXAMPLE.rubric.map((point) => (
           <li key={point} className="flex items-center gap-2 text-white/50">
-            <span className="size-4 rounded ring-1 ring-white/30" aria-hidden="true" />
+            <span className="size-4 rounded bg-white/15" aria-hidden="true" />
             {point}
           </li>
         ))}
@@ -164,7 +164,7 @@ function StageLine({ label }: { label: string }) {
 
 export function Said({ who, text, accent = false }: { who: string; text: string; accent?: boolean }) {
   return (
-    <div className={`rounded-xl p-3 ${accent ? 'bg-brand/15 ring-1 ring-brand-electric/30' : 'bg-white/5'}`}>
+    <div className={`rounded-xl p-3 ${accent ? 'bg-brand/20' : 'bg-white/5'}`}>
       <p className={`text-xs font-semibold ${accent ? 'text-indigo-300' : 'text-white/50'}`}>{who}</p>
       <p className="mt-1 text-sm text-white/90" lang="en">
         "{text}"

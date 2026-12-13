@@ -1,8 +1,9 @@
-import type { InterviewResult, QuestionResult } from '#/server/interviewer/index.ts'
+import type { InterviewResult, QuestionResult, Study } from '#/server/interviewer/index.ts'
 import { Button } from '#/ui/button.tsx'
-import { Card, Notice } from '#/ui/layout.tsx'
+import { AiNote, Card, Notice } from '#/ui/layout.tsx'
 import { ReportActions } from './report-actions.tsx'
 import type { Report } from './report-state.ts'
+import { studyLinks } from './study-links.ts'
 import type { ReportState } from './use-report.ts'
 
 // The report on screen. It only paints what it receives: a section that has not
@@ -27,6 +28,11 @@ export function ReportView(props: {
             Respondiste {result.questions.length} de {result.plan.questions.length} preguntas
           </Pill>
         </div>
+        <AiNote>
+          Este informe lo escribe una IA y puede equivocarse. Tómalo como una guía para practicar, no como una
+          evaluación definitiva.
+        </AiNote>
+        <TranscriptionNote />
       </header>
 
       {status === 'failed' && (
@@ -38,7 +44,7 @@ export function ReportView(props: {
         </div>
       )}
 
-      <Card className="border-l-4 border-brand">
+      <Card tone="brand">
         <Section title="Resumen" pending={writing && !report.summary}>
           <p className="text-lg leading-relaxed text-pretty">{report.summary}</p>
         </Section>
@@ -96,28 +102,17 @@ export function ReportView(props: {
         ))}
       </section>
 
-      {!(status !== 'writing' && report.resources.length === 0) && (
+      {!(status !== 'writing' && report.study.every((item) => !item)) && (
         <Card>
-          <Section title="Para estudiar" pending={writing}>
+          <Section title="Para reforzar" pending={writing && report.study.length < result.questions.length}>
+            <p className="text-sm text-muted">
+              Lo que conviene estudiar para cada pregunta, según lo que le faltó a tu respuesta y lo que pide la oferta.
+            </p>
             <ul className="grid gap-3 sm:grid-cols-2">
-              {report.resources.map(({ resource, why }) => (
-                <li key={resource.id} className="rounded-xl p-4 ring-1 ring-ink/10">
-                  <div className="flex items-start justify-between gap-2">
-                    <a
-                      href={resource.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-brand underline-offset-4 hover:underline"
-                    >
-                      {resource.title} ↗
-                    </a>
-                    <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-muted">
-                      {resource.language === 'es' ? 'español' : 'inglés'}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-ink/75">{why}</p>
-                </li>
-              ))}
+              {result.questions.map((item, index) => {
+                const study = report.study[index]
+                return study && <StudyCard key={index} number={index + 1} topic={item.question.topic} study={study} />
+              })}
             </ul>
           </Section>
         </Card>
@@ -166,7 +161,7 @@ function QuestionCard(props: {
             <li key={rubricIndex} className="flex gap-2">
               <span
                 className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded text-[10px] font-bold ${
-                  covered ? 'bg-success text-white' : 'ring-1 ring-ink/25'
+                  covered ? 'bg-success text-white' : 'bg-ink/10'
                 }`}
                 aria-label={covered ? 'cubierto' : 'no cubierto'}
               >
@@ -181,7 +176,7 @@ function QuestionCard(props: {
       {feedback ? <p className="leading-relaxed">{feedback.feedback}</p> : writing && <Writing />}
 
       {feedback?.tryThis && (
-        <div className="rounded-xl bg-brand/5 p-4 ring-1 ring-brand/15">
+        <div className="rounded-xl bg-brand/5 p-4">
           <p className="text-sm font-semibold text-brand">Prueba decirlo así</p>
           <p className="mt-1 italic" lang="en">
             {feedback.tryThis}
@@ -190,8 +185,10 @@ function QuestionCard(props: {
       )}
 
       <details className="group text-sm">
-        <summary className="cursor-pointer font-medium text-muted hover:text-ink">Lo que respondiste</summary>
-        <div className="mt-3 space-y-3 border-l-2 border-ink/10 pl-4">
+        <summary className="cursor-pointer font-medium text-muted hover:text-ink">
+          Lo que respondiste (según la transcripción)
+        </summary>
+        <div className="mt-3 space-y-3 rounded-xl bg-canvas p-4">
           {item.exchanges.map((exchange, turn) => (
             <div key={turn} className="space-y-1">
               {turn > 0 && <p className="font-medium italic">{exchange.question}</p>}
@@ -206,8 +203,54 @@ function QuestionCard(props: {
   )
 }
 
+// How far to trust the transcribed answers, with the figure from our own accent test
+// (docs/bitacora.md: 26–30% of words differ, mostly technical terms).
+function TranscriptionNote() {
+  return (
+    <Notice tone="info">
+      <p className="font-semibold">Tus respuestas se pasaron a texto automáticamente.</p>
+      <p>
+        En nuestras pruebas con acento latino, cerca de 1 de cada 4 palabras sale distinta a lo que se dijo, sobre todo
+        en términos técnicos (por ejemplo, "Lambda" puede salir como "London"). Medusa evalúa la idea de tu respuesta,
+        no cada palabra, y no te penaliza por esos errores.
+      </p>
+    </Notice>
+  )
+}
+
+// One question's reinforcement: the concepts to learn and two ready-made searches.
+function StudyCard({ number, topic, study }: { number: number; topic: string; study: Study }) {
+  return (
+    <li className="space-y-3 rounded-xl bg-canvas p-4">
+      <p className="text-sm font-semibold text-muted">
+        {number}. {topic}
+      </p>
+      <ul className="flex flex-wrap gap-1.5">
+        {study.concepts.map((concept) => (
+          <li key={concept} className="rounded-full bg-brand/10 px-2.5 py-0.5 text-sm font-medium text-brand">
+            {concept}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        {studyLinks(study.query).map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            {link.label} ↗
+          </a>
+        ))}
+      </div>
+    </li>
+  )
+}
+
 function Pill({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-surface px-3 py-1 text-muted ring-1 ring-ink/10">{children}</span>
+  return <span className="rounded-full bg-ink/5 px-3 py-1 text-muted">{children}</span>
 }
 
 function Mark({ tone, children }: { tone: 'success' | 'brand'; children: React.ReactNode }) {

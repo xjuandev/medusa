@@ -5,8 +5,6 @@ import { z } from 'zod'
 import { AWS_REGION, requiredEnv } from '../env.ts'
 import { InterviewResultSchema } from '../interviewer/report.ts'
 import type { InterviewResult } from '../interviewer/report.ts'
-import { findResource } from '../interviewer/resources.ts'
-import type { Resource } from '../interviewer/resources.ts'
 
 // Saved reports, one DynamoDB item each, under the user's Cognito ID:
 //
@@ -27,22 +25,22 @@ const table = () => requiredEnv('REPORTS_TABLE')
 const text = (max: number) => z.string().max(max)
 
 // The finished report as the browser holds it. Limits keep an item far below
-// DynamoDB's 400 KB; resources are rebuilt from the catalog by their id.
+// DynamoDB's 400 KB.
 export const ReportContentSchema = z.object({
   summary: text(3_000),
   strengths: z.array(z.object({ title: text(200), detail: text(2_000) })).max(3),
   improvements: z.array(z.object({ title: text(200), detail: text(2_000), practice: text(2_000) })).max(3),
   // A question whose feedback never arrived is null (JSON has no "undefined" in arrays).
   questions: z.array(z.object({ feedback: text(3_000), tryThis: text(2_000) }).nullable()).max(5),
-  resources: z.array(z.object({ resource: z.object({ id: z.string() }), why: text(1_000) })).max(3),
+  // What to study for each question; null where it never arrived. Reports saved before
+  // it existed have none (and an old "resources" list, which is no longer shown).
+  study: z.array(z.object({ concepts: z.array(text(120)).max(3), query: text(200) }).nullable()).max(5),
   done: z.literal(true),
 })
 
 export const SaveInputSchema = z.object({ result: InterviewResultSchema, report: ReportContentSchema })
 
-export type ReportContent = Omit<z.infer<typeof ReportContentSchema>, 'resources'> & {
-  resources: { resource: Resource; why: string }[]
-}
+export type ReportContent = z.infer<typeof ReportContentSchema>
 export type SavedReport = { reportId: string; createdAt: string; result: InterviewResult; report: ReportContent }
 export type SavedReportSummary = { reportId: string; createdAt: string; topics: string[]; summary: string }
 
@@ -51,14 +49,7 @@ export type SavedReportSummary = { reportId: string; createdAt: string; topics: 
 export async function saveReport(userId: string, input: z.infer<typeof SaveInputSchema>): Promise<string> {
   const now = new Date()
   const reportId = `${now.toISOString().replace(/[-:.]/g, '')}-${randomBytes(4).toString('hex')}`
-  const report: ReportContent = {
-    ...input.report,
-    // Only catalog resources, with the catalog's own title and link.
-    resources: input.report.resources.flatMap(({ resource, why }) => {
-      const known = findResource(resource.id)
-      return known ? [{ resource: known, why }] : []
-    }),
-  }
+  const report: ReportContent = input.report
   await db.send(
     new PutCommand({
       TableName: table(),
@@ -100,7 +91,13 @@ export async function listReports(userId: string): Promise<SavedReportSummary[]>
 export async function getReport(userId: string, reportId: string): Promise<SavedReport | null> {
   const { Item } = await db.send(new GetCommand({ TableName: table(), Key: { userId, reportId } }))
   if (!Item) return null
-  return { reportId: Item.reportId, createdAt: Item.createdAt, result: Item.result, report: Item.report }
+  // A report saved before "study" existed has none: an empty list, so it still opens.
+  return {
+    reportId: Item.reportId,
+    createdAt: Item.createdAt,
+    result: Item.result,
+    report: { ...Item.report, study: Item.report.study ?? [] },
+  }
 }
 
 export async function deleteReport(userId: string, reportId: string) {

@@ -80,7 +80,7 @@ export function AuthPanel(props: { intro: string; onSignedIn: (email: string) =>
   const codeOk = /^\d{6}$/.test(code.trim())
 
   return (
-    <div className="max-w-sm space-y-4 rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-ink/5">
+    <div className="max-w-sm space-y-4 rounded-2xl bg-surface p-6 shadow-soft">
       <p className="font-medium">
         {mode === 'confirm' ? `Te enviamos un código de 6 dígitos a ${email}.` : props.intro}
       </p>
@@ -151,7 +151,7 @@ function Field(props: {
     <label className="flex flex-col gap-1">
       <span className="text-sm font-medium">{props.label}</span>
       <input
-        className="rounded-xl bg-canvas px-3 py-2 ring-1 ring-ink/10 outline-none transition focus:bg-surface focus:ring-2 focus:ring-brand-electric"
+        className="rounded-xl bg-canvas px-3 py-2 outline-none transition focus:bg-surface focus:ring-2 focus:ring-brand-electric"
         type={props.type ?? 'text'}
         value={props.value}
         autoComplete={props.autoComplete}
