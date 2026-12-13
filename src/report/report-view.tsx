@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { InterviewResult, QuestionResult, Study } from '#/server/interviewer/index.ts'
 import { Button } from '#/ui/button.tsx'
 import { AiNote, Card, Notice } from '#/ui/layout.tsx'
@@ -6,6 +7,7 @@ import type { Report } from './report-state.ts'
 import { studyLinks } from './study-links.ts'
 import { LIMIT_MESSAGES } from '#/lib/demo-limit.ts'
 import type { ReportState } from './use-report.ts'
+import { SAVE_CARD_ID, SaveReportCard, useSaveReport } from './save-to-account.tsx'
 
 // The report on screen. It only paints what it receives: a section that has not
 // arrived yet shows "Medusa está escribiendo…" in its place.
@@ -18,6 +20,15 @@ export function ReportView(props: {
   const { result, state, onRetry, saved = false } = props
   const { report, status } = state
   const writing = status === 'writing'
+  const save = useSaveReport(result, report, status === 'done')
+  const [saveCardHidden, setSaveCardHidden] = useState(false)
+
+  // "Guardar en mi cuenta" further down: bring the card back, go to it and save.
+  function offerSave() {
+    setSaveCardHidden(false)
+    requestAnimationFrame(() => document.getElementById(SAVE_CARD_ID)?.scrollIntoView({ behavior: 'smooth' }))
+    save.save()
+  }
 
   return (
     <article className="space-y-8">
@@ -56,6 +67,10 @@ export function ReportView(props: {
           <p className="text-lg leading-relaxed text-pretty">{report.summary}</p>
         </Section>
       </Card>
+
+      {!saved && status !== 'failed' && (
+        <SaveReportCard save={save} hidden={saveCardHidden} onHide={() => setSaveCardHidden(true)} />
+      )}
 
       <div className="space-y-6">
         <Card>
@@ -125,7 +140,9 @@ export function ReportView(props: {
         </Card>
       )}
 
-      {status === 'done' && <ReportActions result={result} report={report} saved={saved} />}
+      {status === 'done' && (
+        <ReportActions result={result} save={saved ? undefined : save} onOfferSave={offerSave} />
+      )}
     </article>
   )
 }
