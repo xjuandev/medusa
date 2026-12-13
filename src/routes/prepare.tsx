@@ -200,34 +200,41 @@ function PlanProgress(props: {
   onGo: (plan: Extract<PlanState, { status: 'ready' }>['plan']) => void
 }) {
   const { state, whisper } = props
+  const example = state.status !== 'failed' && state.example
+  // Refused by the demo's limits before any question: only the message, no empty list.
+  const refused = state.status === 'failed' && state.limit !== null && state.topics.length === 0
   return (
     <Card className="space-y-5">
       <div className="space-y-1">
-        <h2 className="text-xl font-bold">Tus preguntas</h2>
+        <h2 className="text-xl font-bold">{example ? 'Las preguntas del ejemplo' : 'Tus preguntas'}</h2>
         <p className="text-sm text-muted">
-          Solo ves el tema: la pregunta la escuchas en la entrevista, como en una real.
+          {example
+            ? 'El ejemplo trae siempre las mismas 5 preguntas, escritas a mano, para que compares tus intentos. Con tu CV y tu oferta, la IA arma las tuyas.'
+            : 'Solo ves el tema: la pregunta la escuchas en la entrevista, como en una real.'}
         </p>
       </div>
-      <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        {Array.from({ length: QUESTION_COUNT }, (_, index) => {
-          const topic = state.topics[index]
-          return (
-            <li
-              key={index}
-              className={`flex items-center gap-3 rounded-xl p-3 transition ${topic ? 'bg-brand/5' : 'bg-canvas'}`}
-            >
-              <span
-                className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
-                  topic ? 'bg-brand text-white' : 'bg-ink/5 text-muted'
-                }`}
+      {!refused && (
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {Array.from({ length: QUESTION_COUNT }, (_, index) => {
+            const topic = state.topics[index]
+            return (
+              <li
+                key={index}
+                className={`flex items-center gap-3 rounded-xl p-3 transition ${topic ? 'bg-brand/5' : 'bg-canvas'}`}
               >
-                {index + 1}
-              </span>
-              <span className={`text-sm ${topic ? 'font-medium' : 'animate-pulse text-muted'}`}>{topic ?? '…'}</span>
-            </li>
-          )
-        })}
-      </ol>
+                <span
+                  className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                    topic ? 'bg-brand text-white' : 'bg-ink/5 text-muted'
+                  }`}
+                >
+                  {index + 1}
+                </span>
+                <span className={`text-sm ${topic ? 'font-medium' : 'animate-pulse text-muted'}`}>{topic ?? '…'}</span>
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
       {whisper.status === 'downloading' && (
         <p className="text-sm text-muted">
@@ -250,7 +257,9 @@ function PlanProgress(props: {
         </Notice>
       )}
       <AiNote>
-        Las preguntas las escribe una IA a partir de tu CV y la oferta. Puede que alguna no encaje del todo.
+        {example
+          ? 'Las preguntas del ejemplo las escribimos a mano. Tus respuestas y el informe sí los evalúa una IA.'
+          : 'Las preguntas las escribe una IA a partir de tu CV y la oferta. Puede que alguna no encaje del todo.'}
       </AiNote>
     </Card>
   )
