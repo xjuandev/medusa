@@ -6,21 +6,22 @@ import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { savePlan } from '#/interview/session.ts'
 import { Button } from '#/ui/button.tsx'
 import { Card, Notice } from '#/ui/layout.tsx'
-import type { Report } from './report-state.ts'
-import { SaveToAccount } from './save-to-account.tsx'
+import type { SaveReport } from './save-to-account.tsx'
 
 // What to do once the report is written:
 // - the same questions again, to try the "Prueba decirlo así" tips (no Bedrock call for the
 //   plan, but a new pass: it counts as an interview for the demo's limits);
 // - another interview, with the CV and the offer already filled in on /prepare;
 // - a PDF, through the browser's own "Save as PDF" in the print dialog;
-// - saving it in an account, unless it is already a saved report.
-export function ReportActions(props: { result: InterviewResult; report: Report; saved: boolean }) {
-  const { result, report, saved } = props
+// - saving it in an account (the card under the summary), unless it is already saved.
+// Repeating replaces this report: while it is not saved, offer to save it first.
+export function ReportActions(props: { result: InterviewResult; save?: SaveReport; onOfferSave: () => void }) {
+  const { result, save, onOfferSave } = props
   const navigate = useNavigate()
-  const [repeat, setRepeat] = useState<{ status: 'idle' | 'starting' } | { status: 'refused'; message: string }>({
-    status: 'idle',
-  })
+  const [repeat, setRepeat] = useState<
+    { status: 'idle' | 'confirming' | 'starting' } | { status: 'refused'; message: string }
+  >({ status: 'idle' })
+  const unsaved = save !== undefined && save.status !== 'saved'
 
   async function repeatSameQuestions() {
     setRepeat({ status: 'starting' })
@@ -42,25 +43,43 @@ export function ReportActions(props: { result: InterviewResult; report: Report; 
     <Card className="space-y-4 print:hidden">
       <h2 className="text-xl font-bold">¿Y ahora?</h2>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void repeatSameQuestions()} disabled={repeat.status === 'starting'}>
+        <Button
+          onClick={() => (unsaved ? setRepeat({ status: 'confirming' }) : void repeatSameQuestions())}
+          disabled={repeat.status === 'starting'}
+        >
           Repetir con las mismas preguntas
         </Button>
         <Button variant="secondary" onClick={() => void navigate({ to: '/prepare', search: { reuse: true } })}>
           Preparar otra entrevista
         </Button>
+        {unsaved && (
+          <Button variant="secondary" onClick={onOfferSave}>
+            Guardar en mi cuenta
+          </Button>
+        )}
         <Button variant="secondary" onClick={printReport}>
           Guardar como PDF
         </Button>
       </div>
-      {repeat.status === 'refused' && <Notice tone="error">{repeat.message}</Notice>}
-      {!saved && (
-        <div className="space-y-3 pt-2">
-          <SaveToAccount result={result} report={report} />
-          <p className="text-sm text-muted">
-            Al repetir se reemplaza este informe. Si quieres conservarlo, guárdalo en tu cuenta o como PDF.
-          </p>
-        </div>
+      {repeat.status === 'confirming' && (
+        <Notice tone="info">
+          <p className="font-semibold">Al repetir se reemplaza este informe. ¿Lo guardas antes?</p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={() => {
+                setRepeat({ status: 'idle' })
+                onOfferSave()
+              }}
+            >
+              Guardarlo primero
+            </Button>
+            <Button variant="secondary" onClick={() => void repeatSameQuestions()}>
+              Repetir sin guardar
+            </Button>
+          </div>
+        </Notice>
       )}
+      {repeat.status === 'refused' && <Notice tone="error">{repeat.message}</Notice>}
     </Card>
   )
 }
