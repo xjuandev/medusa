@@ -52,7 +52,7 @@ Hay dos lados:
 | **AWS Amplify Hosting** | Publica la app (React con TanStack Start) y corre sus funciones de servidor, en dos entornos: `preview` y `production`. | Un solo lugar para la web y la API, con *streaming* real: las preguntas y el informe llegan mientras se escriben. |
 | **Amazon Bedrock** (Claude Haiku 4.5) | Tres trabajos: escribir el plan de 5 preguntas con su rúbrica, juzgar cada respuesta y escribir el informe en español. | Un modelo rápido y barato, al que el servidor entra con su rol IAM, sin llaves guardadas en ningún lado. |
 | **Amazon Polly** | La voz de Medusa: cada pregunta y cada repregunta. | Responde en menos de un segundo y cuesta centavos. La voz de la siguiente pregunta se pide mientras respondes, para que suene sin espera. |
-| **Amazon DynamoDB** | Dos tablas: los informes guardados y las sesiones. | Sin servidor que mantener y casi gratis en reposo. Con TTL, los datos vencidos se borran solos. |
+| **Amazon DynamoDB** | Tres tablas: los informes guardados, las sesiones y los límites de la demo. Los límites se cuentan con escrituras condicionales y transacciones. | Sin servidor que mantener y casi gratis en reposo. Con TTL, los datos vencidos se borran solos. |
 | **Amazon Cognito** | Registro con email, código de verificación y contraseña. | Las contraseñas las guarda Cognito, nunca Medusa. Sus APIs de registro son públicas, así que el rol del servidor no tiene permisos de Cognito. |
 | **Amazon CloudWatch Logs** | Los registros del servidor. | Para ver errores sin exponerlos al usuario: el usuario solo ve un mensaje genérico. |
 | **AWS IAM** | El rol del servidor, con una política escrita a mano ([`policies/production-runtime.json`](policies/production-runtime.json)). | Mínimo privilegio: un permiso por necesidad, y nada más. |
@@ -93,10 +93,14 @@ Si no se escuchó nada, Medusa no llama a Bedrock: dice que no te escuchó y rep
 - **Mínimo privilegio.** El rol del servidor solo puede:
   - invocar Claude Haiku 4.5, y solo a través de su perfil de inferencia;
   - sintetizar voz con Polly en `us-east-2`;
-  - leer y escribir en sus dos tablas de DynamoDB;
+  - leer y escribir en sus tres tablas de DynamoDB;
   - escribir sus propios registros.
 - **Sesiones seguras.** El navegador guarda un token aleatorio en una cookie `HttpOnly`; la tabla guarda solo su hash SHA-256. Leer la tabla no permite entrar a ninguna cuenta.
 - **Límites en el servidor.** CV y oferta de 200 a 20.000 y 10.000 caracteres, 600 caracteres por frase de Polly, 2:30 por respuesta y sin repreguntas después de 12 minutos.
+- **Una demo abierta, con el gasto acotado.** No hace falta cuenta para practicar, así que el servidor pone tres límites:
+  - **un pase por entrevista** en una cookie `HttpOnly`: 1 plan, 16 evaluaciones, 3 informes y 12.000 caracteres de voz, por 2 horas. Sin pase, Bedrock y Polly no responden: nadie puede usar la API como un chat gratis;
+  - **3 entrevistas al día por conexión.** La tabla guarda un hash de la IP, no la IP, y lo borra a los 2 días;
+  - **50 entrevistas al día en total.** Como una entrevista cuesta como máximo ~0,10 USD, la demo no puede gastar más de ~5 USD al día, aunque lleguen mil personas o bots.
 - **Los errores internos no se muestran.** El usuario ve un mensaje genérico; el detalle va a CloudWatch.
 
 ## Costo
@@ -131,7 +135,7 @@ Abre http://localhost:3000. Usa Chrome, Edge o Firefox actualizados, en una comp
 npm test
 ```
 
-Son 59 pruebas de las partes que no necesitan red: el director de la entrevista, el corte y la limpieza del audio, la limpieza de la transcripción, la elección de la tarjeta gráfica o el procesador, y el informe. Los scripts `npm run try:plan`, `try:turn`, `try:report` y `try:accounts` prueban contra AWS real.
+Son 70 pruebas de las partes que no necesitan red: el director de la entrevista, el corte y la limpieza del audio, la limpieza de la transcripción, la elección de la tarjeta gráfica o el procesador, y el informe y los límites de la demo. Los scripts `npm run try:plan`, `try:turn`, `try:report` `try:accounts` y `try:limits` prueban contra AWS real.
 
 ## El código
 
@@ -142,6 +146,7 @@ Son 59 pruebas de las partes que no necesitan red: el director de la entrevista,
 | [`src/voice/`](src/voice) | El micrófono, el corte en trozos, Whisper en su Web Worker, la elección de motor y la limpieza de la transcripción. |
 | [`src/server/`](src/server) | Las funciones de servidor: plan, juicio, informe, voz, cuentas e informes guardados. |
 | [`src/server/interviewer/`](src/server/interviewer) | Los prompts y los esquemas de lo que responde Claude. |
+| [`src/server/limits/`](src/server/limits) | Los límites de la demo: el pase por entrevista, el cupo por IP y el tope diario. |
 | [`src/report/`](src/report) | El informe en pantalla, armado mientras llega. |
 | [`docs/diagrams/`](docs/diagrams) | Estos diagramas y el script que los genera. |
 
@@ -150,6 +155,7 @@ Son 59 pruebas de las partes que no necesitan red: el director de la entrevista,
 - **Es una beta:** la IA puede entender mal una palabra o equivocarse al evaluar. Sirve para practicar, no es una evaluación definitiva.
 - La primera vez hay que descargar unos 300 MB. Después, el navegador los guarda.
 - En Linux, Chrome no usa la tarjeta gráfica hasta activar WebGPU; sin ella, cada respuesta tarda de 5 a 10 s.
+- En la demo pública hay 3 entrevistas al día por conexión y 50 en total; en una red compartida (una oficina, una universidad) el cupo de la conexión se comparte.
 - La entrevista es lineal: si el micrófono no capta nada, Medusa repite la pregunta. Todavía no hay un botón para saltarla.
 
 ## Créditos

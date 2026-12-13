@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { judgeAnswer } from '#/server/judge-answer.ts'
+import { LIMIT_MESSAGES, limitReason } from '#/lib/demo-limit.ts'
 import type { Exchange, Plan } from '#/server/interviewer/index.ts'
 import { startListening } from '#/voice/listener.ts'
 import type { Listening } from '#/voice/listener.ts'
@@ -41,6 +42,7 @@ export type Room = {
   lastAnswer: { text: string; questionIndex: number } | null
   listeningSince?: number // when the current answer started, for the timer
   error?: string
+  limited?: boolean // refused by the demo's limits: trying again will not help
 }
 
 export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult) => void) {
@@ -281,6 +283,8 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     setLevel(-60)
     const f = flow.current
     const denied = error instanceof DOMException && error.name === 'NotAllowedError'
+    const limit = limitReason(error)
+    if (limit) return show('failed', { error: LIMIT_MESSAGES[limit], limited: true })
     show('failed', {
       error: denied
         ? 'Necesitamos el micrófono para escuchar tu respuesta. Permítelo en el navegador y vuelve a intentar.'

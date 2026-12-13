@@ -249,7 +249,7 @@ def architecture():
         node(464, 280, 288, 112, 'backend', 'Arch_AWS-Amplify_48', 'Amplify Hosting', ['Web + API del servidor', 'Entornos preview y prod.']),
         node(856, 120, 320, 72, 'focal', 'Arch_Amazon-Bedrock_48', 'Amazon Bedrock', ['Claude Haiku 4.5', 'Plan, juicio, informe']),
         node(856, 216, 320, 72, 'backend', 'Arch_Amazon-Polly_48', 'Amazon Polly', ['La voz de Medusa']),
-        node(856, 312, 320, 72, 'backend', 'Arch_Amazon-DynamoDB_48', 'Amazon DynamoDB', ['Informes y sesiones (TTL)']),
+        node(856, 312, 320, 72, 'backend', 'Arch_Amazon-DynamoDB_48', 'Amazon DynamoDB', ['Informes, sesiones y límites']),
         node(856, 408, 320, 72, 'backend', 'Arch_Amazon-CloudWatch_48', 'CloudWatch Logs', ['Registros del servidor']),
         node(856, 528, 320, 72, 'backend', 'Arch_Amazon-Cognito_48', 'Amazon Cognito', ['Cuentas, opcional']),
 

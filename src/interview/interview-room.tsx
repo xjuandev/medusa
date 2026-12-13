@@ -1,9 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { TalkingFace } from '#/brand/talking-face.tsx'
 import type { FaceMode } from '#/brand/talking-face.tsx'
 import type { Plan } from '#/server/interviewer/index.ts'
 import type { Engine } from '#/voice/engine.ts'
-import { Button } from '#/ui/button.tsx'
+import { Button, buttonClass } from '#/ui/button.tsx'
 import { AiNote, Card, Notice, PageTitle } from '#/ui/layout.tsx'
 import { MAX_ANSWER_MS } from './director.ts'
 import { MicCheck } from './mic-check.tsx'
@@ -121,7 +122,13 @@ export function InterviewRoom(props: {
         {room.phase === 'failed' && (
           <div className="flex flex-col items-center gap-4 text-center">
             <p className="max-w-md text-ink/70">{room.error}</p>
-            <Button onClick={retry}>Volver a intentar</Button>
+            {room.limited ? (
+              <Link to="/prepare" className={buttonClass()}>
+                Preparar otra entrevista
+              </Link>
+            ) : (
+              <Button onClick={retry}>Volver a intentar</Button>
+            )}
           </div>
         )}
       </section>

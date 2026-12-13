@@ -68,6 +68,15 @@
         "dynamodb:DeleteItem"
       ],
       "Resource": "arn:aws:dynamodb:us-east-2:656022989842:table/medusa-sessions-preview"
+    },
+    {
+      "Sid": "CountDemoLimits",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:UpdateItem",
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-2:656022989842:table/medusa-limits-preview"
     }
   ]
 }

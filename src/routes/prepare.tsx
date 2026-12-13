@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { loadInputs, saveInputs, savePlan } from '#/interview/session.ts'
+import { LIMIT_MESSAGES } from '#/lib/demo-limit.ts'
 import { usePlan } from '#/interview/use-plan.ts'
 import type { PlanState } from '#/interview/use-plan.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
@@ -243,7 +244,11 @@ function PlanProgress(props: {
           <span className="text-sm font-medium text-success">Listo: tu entrevista está preparada.</span>
         </div>
       )}
-      {state.status === 'failed' && <Notice tone="error">No pudimos preparar las preguntas. Intenta de nuevo.</Notice>}
+      {state.status === 'failed' && (
+        <Notice tone="error">
+          {state.limit ? LIMIT_MESSAGES[state.limit] : 'No pudimos preparar las preguntas. Intenta de nuevo.'}
+        </Notice>
+      )}
       <AiNote>
         Las preguntas las escribe una IA a partir de tu CV y la oferta. Puede que alguna no encaje del todo.
       </AiNote>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { generateReport } from '#/server/generate-report.ts'
+import { limitReason } from '#/lib/demo-limit.ts'
+import type { LimitReason } from '#/lib/demo-limit.ts'
 import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { loadReport, saveReport } from '#/interview/session.ts'
 import { withIdleTimeout } from '#/lib/idle-timeout.ts'
@@ -16,7 +18,8 @@ import type { Report } from './report-state.ts'
 // The model sends a piece every second or two: this much silence means the stream broke.
 const STALLED_AFTER_MS = 20_000
 
-export type ReportState = { status: 'writing' | 'done' | 'failed'; report: Report }
+// limit: the demo's limits refused it, so writing it again will not help.
+export type ReportState = { status: 'writing' | 'done' | 'failed'; report: Report; limit?: LimitReason | null }
 
 export function useReport(result: InterviewResult | null | undefined) {
   const [state, setState] = useState<ReportState>({ status: 'writing', report: EMPTY_REPORT })
@@ -38,7 +41,7 @@ export function useReport(result: InterviewResult | null | undefined) {
     } catch (error) {
       if (run !== currentRun.current) return
       console.error('The report failed', error)
-      setState({ status: 'failed', report })
+      setState({ status: 'failed', report, limit: limitReason(error) })
     }
   }
 

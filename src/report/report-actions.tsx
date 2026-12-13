@@ -1,21 +1,39 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import { startInterview } from '#/server/interview-pass.ts'
+import { LIMIT_MESSAGES } from '#/lib/demo-limit.ts'
 import type { InterviewResult } from '#/server/interviewer/index.ts'
 import { savePlan } from '#/interview/session.ts'
 import { Button } from '#/ui/button.tsx'
-import { Card } from '#/ui/layout.tsx'
+import { Card, Notice } from '#/ui/layout.tsx'
 import type { Report } from './report-state.ts'
 import { SaveToAccount } from './save-to-account.tsx'
 
 // What to do once the report is written:
-// - the same questions again, to try the "Prueba decirlo así" tips (no Bedrock call for the plan);
+// - the same questions again, to try the "Prueba decirlo así" tips (no Bedrock call for the
+//   plan, but a new pass: it counts as an interview for the demo's limits);
 // - another interview, with the CV and the offer already filled in on /prepare;
 // - a PDF, through the browser's own "Save as PDF" in the print dialog;
 // - saving it in an account, unless it is already a saved report.
 export function ReportActions(props: { result: InterviewResult; report: Report; saved: boolean }) {
   const { result, report, saved } = props
   const navigate = useNavigate()
+  const [repeat, setRepeat] = useState<{ status: 'idle' | 'starting' } | { status: 'refused'; message: string }>({
+    status: 'idle',
+  })
 
-  function repeatSameQuestions() {
+  async function repeatSameQuestions() {
+    setRepeat({ status: 'starting' })
+    try {
+      const pass = await startInterview()
+      if (!pass.ok) return setRepeat({ status: 'refused', message: LIMIT_MESSAGES[pass.reason] })
+    } catch (error) {
+      console.error('Could not start the interview again', error)
+      return setRepeat({
+        status: 'refused',
+        message: 'No pudimos empezar otra vez. Revisa tu conexión e intenta de nuevo.',
+      })
+    }
     savePlan(result.plan) // also clears this result and its report
     void navigate({ to: '/interview' })
   }
@@ -24,7 +42,9 @@ export function ReportActions(props: { result: InterviewResult; report: Report; 
     <Card className="space-y-4 print:hidden">
       <h2 className="text-xl font-bold">¿Y ahora?</h2>
       <div className="flex flex-wrap gap-3">
-        <Button onClick={repeatSameQuestions}>Repetir con las mismas preguntas</Button>
+        <Button onClick={() => void repeatSameQuestions()} disabled={repeat.status === 'starting'}>
+          Repetir con las mismas preguntas
+        </Button>
         <Button variant="secondary" onClick={() => void navigate({ to: '/prepare', search: { reuse: true } })}>
           Preparar otra entrevista
         </Button>
@@ -32,6 +52,7 @@ export function ReportActions(props: { result: InterviewResult; report: Report; 
           Guardar como PDF
         </Button>
       </div>
+      {repeat.status === 'refused' && <Notice tone="error">{repeat.message}</Notice>}
       {!saved && (
         <div className="space-y-3 pt-2">
           <SaveToAccount result={result} report={report} />
