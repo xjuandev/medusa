@@ -1,6 +1,6 @@
 // Where Whisper runs: on the graphics card (WebGPU) when the browser offers a real
 // one, otherwise on the processor. Measured with the accent test's 5 recordings, cut
-// into the interview's ~10 s pieces (docs/bitacora.md):
+// into the interview's ~10 s pieces (measured in our accent test):
 //
 //   engine  files           a ~10 s piece   WER     download
 //   gpu     q4 (enc + dec)  1.5 s           26.1%   299 MB

@@ -211,7 +211,7 @@ function QuestionCard(props: {
 }
 
 // How far to trust the transcribed answers, with the figure from our own accent test
-// (docs/bitacora.md: 26–30% of words differ, mostly technical terms).
+// (in our accent test, 26–30% of words differed, mostly technical terms).
 function TranscriptionNote() {
   return (
     <Notice tone="info">

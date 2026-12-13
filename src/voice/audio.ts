@@ -1,6 +1,6 @@
 // Audio helpers for speech to text. Pure functions, no browser APIs,
 // so they run the same in the worker and in tests.
-// Both come from the accent test (docs/bitacora.md § 7).
+// Both come from our test with Latin American accents.
 
 import { judgeLevels } from './mic-check.ts'
 

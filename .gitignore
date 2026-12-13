@@ -15,10 +15,5 @@ todos.json
 .env.*
 !.env.example
 
-docs/bitacora.md
-docs/ideas-y-voz.md
-docs/prueba-voz.md
-docs/diagramas/recorrido.html.amplify
-
 # Local voice recordings for /voice-lab. Never commit or deploy them.
 public/dev-samples/

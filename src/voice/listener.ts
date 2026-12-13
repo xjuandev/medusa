@@ -29,7 +29,7 @@ export type ListeningOptions = {
 
 // A piece goes to Whisper at the first pause after 8 s, or at the quietest moment
 // once 15 s pile up without one. Sending pieces early keeps Whisper close behind the
-// candidate. Pieces of 5 to 10 s did not shorten the wait in our test (docs/bitacora.md).
+// candidate. Pieces of 5 to 10 s did not shorten the wait in our test.
 const PIECE_MIN_SECONDS = 8
 const PIECE_MAX_SECONDS = 15
 // Looking for a pause about twice a second is plenty.
