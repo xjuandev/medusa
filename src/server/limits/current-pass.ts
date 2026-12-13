@@ -14,9 +14,11 @@ export function spendFromPass(what: Spend, amount = 1) {
   return spend(getCookie(PASS_COOKIE), what, amount)
 }
 
-// How many of our own proxies add themselves to X-Forwarded-For after the client.
-// Checked on Amplify (see docs/bitacora.md); on your machine there are none.
-const PROXY_HOPS = Number(process.env.TRUSTED_PROXY_HOPS ?? 0)
+// On Amplify, CloudFront sends CloudFront-Viewer-Address (and replaces any copy the
+// browser sends), so that is what counts. Only if it were missing: X-Forwarded-For,
+// where Amplify appends 3 proxies after the client (measured on 2026-12-13:
+// "client, CloudFront, 10.x, 54.x"). On your machine there are no proxies at all.
+const PROXY_HOPS = Number(process.env.TRUSTED_PROXY_HOPS ?? 3)
 
 export function requestIp() {
   const headers = getRequest().headers
