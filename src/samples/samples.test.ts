@@ -33,6 +33,6 @@ test('the example fits the form limits, and only the untouched example counts', 
   assert.ok(SAMPLE_CV.length >= INPUT_LIMITS.cv.min && SAMPLE_CV.length <= INPUT_LIMITS.cv.max)
   assert.ok(SAMPLE_OFFER.length >= INPUT_LIMITS.offer.min && SAMPLE_OFFER.length <= INPUT_LIMITS.offer.max)
   assert.ok(isSample(`  ${SAMPLE_CV}\n`, SAMPLE_OFFER))
-  assert.ok(!isSample(SAMPLE_CV.replace('Camila', 'Carla'), SAMPLE_OFFER))
+  assert.ok(!isSample(SAMPLE_CV.replace('Camilo', 'Carlos'), SAMPLE_OFFER))
   assert.ok(!isSample(SAMPLE_CV, `${SAMPLE_OFFER} Extra.`))
 })

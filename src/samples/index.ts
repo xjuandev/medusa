@@ -7,7 +7,7 @@ import type { Plan } from '#/server/interviewer/plan.ts'
 // 5 questions on every try, so attempts can be compared and the demo is the same
 // for everyone. Change one letter of the CV or the offer and the AI writes the plan.
 
-export const SAMPLE_CV = `Camila Torres — Frontend Developer
+export const SAMPLE_CV = `Camilo Torres — Frontend Developer
 Guadalajara, México · English B2
 
 EXPERIENCE
