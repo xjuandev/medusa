@@ -9,7 +9,7 @@
 //                 otherwise  ok
 //
 // In the accent test, recordings at about −39 dB on average made Whisper miss 3 to
-// 4 points more words than the same recordings made louder (docs/bitacora.md).
+// 4 points more words than the same recordings made louder (our accent test).
 
 export type MicVerdict = 'silent' | 'quiet' | 'ok'
 

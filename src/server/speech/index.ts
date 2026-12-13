@@ -3,9 +3,9 @@ import { PollyClient, SynthesizeSpeechCommand } from '@aws-sdk/client-polly'
 // Medusa's voice: Amazon Polly turns a question into an mp3.
 //
 // Why the standard engine: in this AWS account the organization only allows Polly
-// in us-east-2, and that Region has no neural or generative voices
-// (docs/bitacora.md § 7). Region and voice are not secrets and do not change
-// between environments, so they live here and not in environment variables.
+// in us-east-2, and that Region has no neural or generative voices.
+// Region and voice are not secrets and do not change between environments,
+// so they live here and not in environment variables.
 // Credentials: the SDK's default chain, as with Bedrock (aws login locally,
 // the environment's IAM role on Amplify).
 const REGION = 'us-east-2'
