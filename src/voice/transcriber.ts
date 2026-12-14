@@ -15,6 +15,14 @@ export type Transcriber = {
   transcribe(audio: Float32Array): Promise<string>
 }
 
+export const TRANSCRIBE_TIMEOUT_MS = 60_000
+
+export class TranscribeTimeout extends Error {
+  constructor() {
+    super('Speech to text took too long on this device.')
+  }
+}
+
 export function createTranscriber(): Transcriber {
   const worker = new Worker(new URL('./transcriber.worker.ts', import.meta.url), { type: 'module' })
   const pending = new Map<number, { resolve: (text: string) => void; reject: (error: Error) => void }>()
@@ -70,11 +78,20 @@ export function createTranscriber(): Transcriber {
     if ((message.type === 'result' || message.type === 'error') && message.id !== undefined) pending.delete(message.id)
   })
 
+  // A piece takes 1.5–6 s on a computer. If the worker never answers (a phone out of
+  // memory can kill it without a word), give up instead of "thinking" forever.
   async function transcribe(audio: Float32Array) {
     await load()
     const id = nextId++
     return new Promise<string>((resolve, reject) => {
-      pending.set(id, { resolve, reject })
+      const timer = setTimeout(() => {
+        pending.delete(id)
+        reject(new TranscribeTimeout())
+      }, TRANSCRIBE_TIMEOUT_MS)
+      pending.set(id, {
+        resolve: (text) => (clearTimeout(timer), resolve(text)),
+        reject: (error) => (clearTimeout(timer), reject(error)),
+      })
       send({ type: 'transcribe', id, audio })
     })
   }

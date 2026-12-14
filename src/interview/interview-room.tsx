@@ -8,6 +8,7 @@ import { Button, buttonClass } from '#/ui/button.tsx'
 import { AiNote, Card, Notice, PageTitle } from '#/ui/layout.tsx'
 import { MAX_ANSWER_MS } from './director.ts'
 import { MicCheck } from './mic-check.tsx'
+import { DownloadFailed, WhisperGate, useIsMobile } from './whisper-gate.tsx'
 import type { InterviewResult } from './session.ts'
 import type { WhisperDownload } from './use-whisper-download.ts'
 import { useVoiceInterview } from './use-voice-interview.ts'
@@ -33,6 +34,7 @@ export function InterviewRoom(props: {
   // closing or reloading the tab, the browser's own (it does not allow custom text).
   const leaving = useBlocker({ shouldBlockFn: isUnderway, enableBeforeUnload: isUnderway, withResolver: true })
   const [showText, setShowText] = useState(false)
+  const mobile = useIsMobile()
 
   // A new question hides its text again.
   useEffect(() => setShowText(false), [room.asked])
@@ -95,7 +97,7 @@ export function InterviewRoom(props: {
             {room.phase === 'failed' && 'Algo se interrumpió'}
           </p>
           {room.phase === 'listening' && <AnswerTimer since={room.listeningSince} />}
-          {room.phase === 'thinking' && engine === 'cpu' && whisper.status !== 'downloading' && (
+          {room.phase === 'thinking' && (engine === 'cpu' || mobile) && whisper.status !== 'downloading' && (
             <p className="text-sm text-muted">Tu voz se pasa a texto en tu equipo: puede tardar unos segundos.</p>
           )}
           {room.phase === 'thinking' && whisper.status === 'downloading' && (
@@ -241,8 +243,22 @@ function AnswerTimer({ since }: { since?: number }) {
 }
 
 // Where the candidate's voice becomes text, and what that means for the wait.
-// On the processor: why Medusa takes a few seconds, and how to turn the graphics card on.
+// On a phone, or on a computer's processor, Medusa takes longer to answer: say so up front.
 function EngineNote({ engine }: { engine?: Engine }) {
+  const mobile = useIsMobile()
+  if (!engine) return null
+  if (mobile) {
+    return (
+      <Notice tone="info">
+        <p className="font-semibold">En el celular, Medusa tarda más en responderte.</p>
+        <p>
+          Tu voz se pasa a texto dentro de tu teléfono, sin subirla a internet. Un celular tiene menos potencia que una
+          computadora, así que después de cada respuesta puede pasar un rato hasta que Medusa hable. Para una entrevista
+          más fluida, usa una computadora.
+        </p>
+      </Notice>
+    )
+  }
   if (engine === 'gpu') {
     return (
       <p className="text-sm text-success">
@@ -250,55 +266,13 @@ function EngineNote({ engine }: { engine?: Engine }) {
       </p>
     )
   }
-  if (engine !== 'cpu') return null
   return (
     <Notice tone="info">
       <p className="font-semibold">Medusa tardará unos segundos en responderte.</p>
       <p>
-        Tu voz se pasa a texto dentro de tu equipo, sin subirla a internet. Tu navegador no está usando la tarjeta
-        gráfica (WebGPU), así que lo hace el procesador: unos 5 a 10 segundos después de cada respuesta.
+        Tu voz se pasa a texto dentro de tu equipo, sin subirla a internet. En este navegador lo hace el procesador:
+        unos 5 a 10 segundos después de cada respuesta.
       </p>
-      <p>
-        Si tu equipo tiene tarjeta gráfica, activa WebGPU y será unas 4 veces más rápido. Chrome y Edge actualizados la
-        traen activada en Windows y Mac. En Linux, abre <code className="rounded bg-ink/5 px-1">chrome://flags</code>,
-        activa "Unsafe WebGPU Support" y "Vulkan", y reinicia el navegador.
-      </p>
-    </Notice>
-  )
-}
-
-// Next to the disabled "Empezar entrevista": why it waits and how far the download is.
-// Only the first time; afterwards Whisper comes from the browser's cache in a moment.
-function WhisperGate({ whisper }: { whisper: WhisperDownload }) {
-  if (whisper.status === 'ready' || whisper.status === 'failed') return null
-  const loaded = whisper.status === 'downloading' ? whisper.loadedBytes : 0
-  const total = whisper.status === 'downloading' ? whisper.totalBytes : 0
-  const percent = total ? Math.min(100, Math.round((loaded / total) * 100)) : 0
-  return (
-    <div id="whisper-gate" className="min-w-60 flex-1 space-y-2" role="status">
-      <p className="text-sm text-muted">
-        Se habilita cuando termine de descargarse el oído de Medusa, que pasa tu voz a texto
-        {total ? `: ${mb(loaded)} de ${mb(total)} MB.` : '…'} Solo la primera vez.
-      </p>
-      <div className="h-1.5 max-w-sm overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
-        <div
-          className={`h-full rounded-full bg-brand transition-[width] ${total ? '' : 'w-1/4 animate-pulse'}`}
-          style={total ? { width: `${percent}%` } : undefined}
-        />
-      </div>
-    </div>
-  )
-}
-
-// Whisper did not download (a dropped connection, a blocked site): say so and let
-// the candidate try again, instead of failing later at the first answer.
-function DownloadFailed({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Notice tone="error">
-      <p>No pudimos descargar el oído de Medusa. Revisa tu conexión.</p>
-      <Button variant="secondary" onClick={onRetry}>
-        Volver a intentarlo
-      </Button>
     </Notice>
   )
 }

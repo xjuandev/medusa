@@ -5,6 +5,8 @@ import { LIMIT_MESSAGES } from '#/lib/demo-limit.ts'
 import { usePlan } from '#/interview/use-plan.ts'
 import type { PlanState } from '#/interview/use-plan.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
+import { DownloadFailed, WhisperGate, useIsMobile } from '#/interview/whisper-gate.tsx'
+import { DesktopOnly } from '#/interview/desktop-only.tsx'
 import type { WhisperDownload } from '#/interview/use-whisper-download.ts'
 import { SAMPLE_CV, SAMPLE_OFFER } from '#/samples/index.ts'
 import { INPUT_LIMITS } from '#/server/generate-plan.ts'
@@ -37,6 +39,7 @@ function Prepare() {
   const [missing, setMissing] = useState<string[]>([])
   const inputsOk = lengthProblem(cv, INPUT_LIMITS.cv) === null && lengthProblem(offer, INPUT_LIMITS.offer) === null
   const locked = state.status === 'writing' || state.status === 'ready'
+  const mobile = useIsMobile()
 
   useEffect(() => {
     setMissing(missingFeatures())
@@ -51,6 +54,14 @@ function Prepare() {
     whisper.start()
     saveInputs({ cv, offer })
     start(cv, offer)
+  }
+
+  if (mobile) {
+    return (
+      <Page>
+        <DesktopOnly />
+      </Page>
+    )
   }
 
   return (
@@ -114,6 +125,7 @@ function Prepare() {
         <PlanProgress
           state={state}
           whisper={whisper.download}
+          onRetryDownload={whisper.start}
           onGo={(plan) => {
             savePlan(plan)
             void navigate({ to: '/interview' })
@@ -197,6 +209,7 @@ function lengthProblem(text: string, { min, max }: Limits) {
 function PlanProgress(props: {
   state: Exclude<PlanState, { status: 'idle' }>
   whisper: WhisperDownload
+  onRetryDownload: () => void
   onGo: (plan: Extract<PlanState, { status: 'ready' }>['plan']) => void
 }) {
   const { state, whisper } = props
@@ -236,7 +249,7 @@ function PlanProgress(props: {
         </ol>
       )}
 
-      {whisper.status === 'downloading' && (
+      {whisper.status === 'downloading' && state.status === 'writing' && (
         <p className="text-sm text-muted">
           Mientras tanto se descarga el oído de Medusa: {mb(whisper.loadedBytes)} de {mb(whisper.totalBytes) || '~300'}{' '}
           MB. Solo la primera vez; tu voz se transcribe en tu navegador y nunca sale de tu equipo.
@@ -245,12 +258,23 @@ function PlanProgress(props: {
 
       {state.status === 'ready' && (
         <div className="flex flex-wrap items-center gap-4">
-          <Button size="lg" onClick={() => props.onGo(state.plan)}>
+          {/* Without Whisper, Medusa could ask but not hear: wait for it here too. */}
+          <Button
+            size="lg"
+            onClick={() => props.onGo(state.plan)}
+            disabled={whisper.status !== 'ready'}
+            aria-describedby="whisper-gate"
+          >
             Ir a la entrevista →
           </Button>
-          <span className="text-sm font-medium text-success">Listo: tu entrevista está preparada.</span>
+          {whisper.status === 'ready' ? (
+            <span className="text-sm font-medium text-success">Listo: tu entrevista está preparada.</span>
+          ) : (
+            <WhisperGate whisper={whisper} />
+          )}
         </div>
       )}
+      {state.status === 'ready' && whisper.status === 'failed' && <DownloadFailed onRetry={props.onRetryDownload} />}
       {state.status === 'failed' && (
         <Notice tone="error">
           {state.limit ? LIMIT_MESSAGES[state.limit] : 'No pudimos preparar las preguntas. Intenta de nuevo.'}
