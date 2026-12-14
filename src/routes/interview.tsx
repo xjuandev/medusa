@@ -5,6 +5,8 @@ import { InterviewRoom } from '#/interview/interview-room.tsx'
 import { loadPlan, saveResult } from '#/interview/session.ts'
 import type { InterviewResult } from '#/interview/session.ts'
 import { useWhisperDownload } from '#/interview/use-whisper-download.ts'
+import { DesktopOnly } from '#/interview/desktop-only.tsx'
+import { isMobileDevice } from '#/voice/browser-support.ts'
 import { buttonClass } from '#/ui/button.tsx'
 import { Notice, Page } from '#/ui/layout.tsx'
 
@@ -17,11 +19,23 @@ function InterviewPage() {
   const whisper = useWhisperDownload()
   const navigate = useNavigate()
 
+  const [mobile, setMobile] = useState(false)
+
   useEffect(() => {
+    // A phone cannot run the interview: no plan, and no ~250 MB download for nothing.
+    if (isMobileDevice()) return setMobile(true)
     setPlan(loadPlan())
     // Usually already downloading since "Preparar entrevista"; after a reload it starts here.
     whisper.start()
   }, [])
+
+  if (mobile) {
+    return (
+      <Page>
+        <DesktopOnly />
+      </Page>
+    )
+  }
 
   // The report page picks the result up from sessionStorage.
   function finish(result: InterviewResult) {

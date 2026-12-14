@@ -6,6 +6,7 @@ import { startListening } from '#/voice/listener.ts'
 import type { Listening } from '#/voice/listener.ts'
 import { prepareSpeech } from '#/voice/speaker.ts'
 import type { Speech } from '#/voice/speaker.ts'
+import { TranscribeTimeout } from '#/voice/transcriber.ts'
 import { AFTER_WARM_UP, CLOSING, FILLERS, INTRO, MAX_ANSWER_MS, allowedActions, askAgain, decide } from './director.ts'
 import type { Decision, Turn } from './director.ts'
 import type { InterviewResult, QuestionResult } from './session.ts'
@@ -300,6 +301,12 @@ export function useVoiceInterview(plan: Plan, onFinish: (result: InterviewResult
     const denied = error instanceof DOMException && error.name === 'NotAllowedError'
     const limit = limitReason(error)
     if (limit) return show('failed', { error: LIMIT_MESSAGES[limit], limited: true })
+    if (error instanceof TranscribeTimeout) {
+      return show('failed', {
+        error:
+          'Tu equipo está tardando demasiado en pasar tu voz a texto. Tu respuesta sigue guardada: vuelve a intentar. Si se repite, usa una computadora con Chrome o Edge.',
+      })
+    }
     show('failed', {
       error: denied
         ? 'Necesitamos el micrófono para escuchar tu respuesta. Permítelo en el navegador y vuelve a intentar.'
